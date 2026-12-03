@@ -12,7 +12,7 @@ A small macOS app that sets a simulated GPS location, or a moving route, on your
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.jpg">
-    <img src="docs/screenshot-light.jpg" width="720" alt="RePlace. in route mode: a floating sidebar with device, mode switch, waypoints, speed, route summary with start and end time, options and favorites next to a map with a red route">
+    <img src="docs/screenshot-light.jpg" width="720" alt="RePlace. in route mode: a floating sidebar with device, mode switch, waypoints, speed, route summary with start and end time, options and favorites next to a map of Berlin with a red route and the map buttons">
   </picture>
 </p>
 
