@@ -20,6 +20,7 @@ struct ModeSwitch: View {
     private func button(_ title: LocalizedStringKey, _ value: TargetMode) -> some View {
         let selected = model.mode == value
         return Button {
+            if !selected { model.play(value == .point ? .toPoint : .toRoute) }
             withAnimation(.calm) { model.mode = value }
         } label: {
             Text(title)

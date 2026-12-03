@@ -19,6 +19,7 @@ extension AppModel {
         // Read the text field first: if it is not a valid coordinate, nothing is sent.
         guard let spot = Spot(parsing: coordText) else {
             status = String(localized: "Invalid coordinates. Format: 52.516275, 13.377704")
+            play(.bump)
             return
         }
         if spot != self.spot {
@@ -33,6 +34,7 @@ extension AppModel {
         }
         if result.ok {
             isSimulating = true
+            simulatedSpot = spot
             noteSimulating(on: device)
             // A paused route ends here: its position and progress no longer describe the iPhone.
             discardRouteProgress()
@@ -43,6 +45,7 @@ extension AppModel {
             play(.locationSet)
         } else {
             status = DeviceError.message(for: result.output)
+            play(.bump)
         }
     }
 
@@ -60,10 +63,14 @@ extension AppModel {
             routeStartedAt = nil
             routeFinishedAt = nil
             clearLocationSet()
+            simulatedSpot = nil
             status = String(localized: "Simulation stopped. Your iPhone uses its real location again.")
             play(.reset)
+            // Only for the map: the iPhone was told to stop simulating and gets no position.
+            Task { await showCurrentLocation(announce: true) }
         } else {
             status = DeviceError.message(for: result.output)
+            play(.bump)
         }
     }
 
@@ -179,12 +186,16 @@ extension AppModel {
                 status = Task.isCancelled
                     ? String(localized: "Route paused. Your iPhone stays at the last position.")
                     : DeviceError.message(for: result.output)
-                if !Task.isCancelled, DeviceError.isConnectionLoss(result.output) { connectionInterrupted() }
+                if !Task.isCancelled {
+                    play(.bump)
+                    if DeviceError.isConnectionLoss(result.output) { connectionInterrupted() }
+                }
                 return
             }
             isSimulating = true
             if simulatedDeviceID != device { noteSimulating(on: device) }
             movingPosition = stop.spot
+            simulatedSpot = stop.spot
             travelled = base + stop.distance
             progress = total > 0 ? min(travelled / total, 1) : 1
             let percent = "\(Int(progress * 100)) %"

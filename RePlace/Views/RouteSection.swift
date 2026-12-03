@@ -128,6 +128,7 @@ private struct SpeedCard: View {
             HStack(spacing: 6) {
                 ForEach(presets, id: \.kmh) { preset in
                     Button {
+                        model.play(.pick)
                         withAnimation(.calm) { model.speedKmh = preset.kmh }
                     } label: {
                         Label("\(Int(preset.kmh))", systemImage: preset.symbol)

@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage(AppDelegate.resetOnQuitKey) private var resetOnQuit = false
     @AppStorage(SoundEffect.enabledKey) private var soundsEnabled = true
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.playSound) private var playSound
 
     /// The version of the app, e.g. "1.2.0".
     private var appVersion: String {

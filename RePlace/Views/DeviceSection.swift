@@ -36,6 +36,7 @@ struct DeviceSection: View {
                 .disabled(model.devices.isEmpty)
 
                 Button {
+                    model.play(.pick)
                     Task { await model.refreshDevices() }
                 } label: {
                     Image(systemName: "arrow.clockwise")

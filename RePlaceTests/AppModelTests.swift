@@ -35,7 +35,7 @@ struct AppModelTests {
     private let c = Spot(latitude: 51.2, longitude: 7.2)
 
     private func makeModel() -> AppModel {
-        let model = AppModel(defaults: defaults, notifier: .silent, sounds: .silent)
+        let model = AppModel(defaults: defaults, notifier: .silent, sounds: .silent, locator: .silent)
         model.followRoads = false
         return model
     }

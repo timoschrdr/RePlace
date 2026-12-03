@@ -49,6 +49,7 @@ struct RePlaceApp: App {
 
         Settings {
             SettingsView()
+                .environment(\.playSound) { model.play($0) }
         }
     }
 }

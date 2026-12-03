@@ -12,6 +12,7 @@ extension AppModel {
         let favorite = Favorite(name: name?.isEmpty == false ? name! : spot.text, spot: spot)
         favorites.append(favorite)
         save(favorites, key: Key.favorites)
+        play(.save)
         return favorite
     }
 
@@ -30,6 +31,7 @@ extension AppModel {
     func removeFavorite(_ favorite: Favorite) {
         favorites.removeAll { $0.id == favorite.id }
         save(favorites, key: Key.favorites)
+        play(.remove)
     }
 
     func saveRoute() {
@@ -39,11 +41,13 @@ extension AppModel {
         let name = String(localized: "Route \(savedRoutes.count + 1) · \(distance)")
         savedRoutes.append(SavedRoute(name: name, waypoints: waypoints, speedKmh: speedKmh))
         save(savedRoutes, key: Key.savedRoutes)
+        play(.save)
     }
 
     func removeSavedRoute(_ route: SavedRoute) {
         savedRoutes.removeAll { $0.id == route.id }
         save(savedRoutes, key: Key.savedRoutes)
+        play(.remove)
     }
 
     func load(_ route: SavedRoute) {
@@ -52,6 +56,7 @@ extension AppModel {
         mode = .route
         speedKmh = route.speedKmh
         waypoints = route.waypoints
+        play(.pick)
     }
 
     private func save<T: Encodable>(_ value: T, key: String) {
@@ -64,6 +69,7 @@ extension AppModel {
         guard !isRouteActive else { return false }
         guard spots.count >= 2 else {
             status = String(localized: "That file has no route with at least two points.")
+            play(.bump)
             return false
         }
         recordWaypoints()
@@ -71,6 +77,7 @@ extension AppModel {
         if spots.count > Self.maxRoutedWaypoints { followRoads = false }
         waypoints = spots
         status = String(localized: "Imported a route with \(spots.count) points.")
+        play(.save)
         return true
     }
 }
