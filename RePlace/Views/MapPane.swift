@@ -22,10 +22,11 @@ struct MapPane: View {
                 // back to "Point" hides them, and they return when "Route" is chosen again.
                 if model.mode == .route {
                     if model.routePath.count > 1 {
+                        let line = model.routePath.map(\.coordinate)
                         // A light casing under the colored line keeps it readable on every map color.
-                        MapPolyline(coordinates: model.routePath.map(\.coordinate))
+                        MapPolyline(coordinates: line)
                             .stroke(.white.opacity(0.55), lineWidth: 9)
-                        MapPolyline(coordinates: model.routePath.map(\.coordinate))
+                        MapPolyline(coordinates: line)
                             .stroke(Color.brand, lineWidth: 5)
                     }
                     ForEach(Array(model.waypoints.enumerated()), id: \.offset) { index, waypoint in

@@ -1,7 +1,7 @@
 import Foundation
 
 /// An iPhone (or other iOS device) known to CoreDevice.
-struct Device: Identifiable, Hashable {
+nonisolated struct Device: Identifiable, Hashable {
     /// How the device is connected. `devicectl` only tells "wired" and "localNetwork" (Wi-Fi
     /// or another network); it does not report Bluetooth.
     enum Transport: Hashable {

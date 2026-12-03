@@ -4,8 +4,8 @@ import Observation
 import SwiftUI
 
 /// The state of the app and the logic behind the buttons. This file holds the chosen device and
-/// place, favorites, saved routes and the planning of a route; the simulation itself (sending
-/// positions to the iPhone) is in `AppModel+Simulation.swift`.
+/// place, the waypoints and the planning of a route. Sending positions to the iPhone is in
+/// `AppModel+Simulation.swift`, favorites and saved routes are in `AppModel+Library.swift`.
 @Observable
 final class AppModel {
     // MARK: Device and place
@@ -69,7 +69,12 @@ final class AppModel {
         }
     }
     /// The path the device will follow: road geometry or straight lines between waypoints.
-    var routePath: [Spot] = []
+    var routePath: [Spot] = [] {
+        didSet { routeDistance = RouteMath.length(of: routePath) }
+    }
+    /// Length of the current route path in meters. Stored, because adding up thousands of points
+    /// on every redraw (once a second while a route runs) would be wasted work.
+    private(set) var routeDistance = 0.0
     /// Main roads of the planned path, e.g. `["A43"]`. Empty for straight lines.
     var routeRoads: [String] = []
     var isMoving = false
@@ -103,6 +108,7 @@ final class AppModel {
 
     let defaults: UserDefaults
     let notifier: Notifier
+    let sounds: SoundPlayer
     /// The device the simulation was sent to, and the watch that decides about alerts for it.
     var simulatedDeviceID: String?
     var connectionWatch = ConnectionWatch()
@@ -115,7 +121,7 @@ final class AppModel {
     /// Meters of the route path the device has already covered.
     var travelled = 0.0
 
-    private enum Key {
+    enum Key {
         static let favorites = "favorites"
         static let savedRoutes = "savedRoutes"
         static let lastSet = "lastSetAt"
@@ -131,9 +137,10 @@ final class AppModel {
         var waypoints: [Spot]
     }
 
-    init(defaults: UserDefaults = .standard, notifier: Notifier = .system) {
+    init(defaults: UserDefaults = .standard, notifier: Notifier = .system, sounds: SoundPlayer = .system) {
         self.defaults = defaults
         self.notifier = notifier
+        self.sounds = sounds
         if let data = defaults.data(forKey: Key.favorites),
            let saved = try? JSONDecoder().decode([Favorite].self, from: data) {
             favorites = saved
@@ -254,78 +261,6 @@ final class AppModel {
         }
     }
 
-    // MARK: Favorites and saved routes
-
-    /// Saves the current location, named after the chosen place or else its coordinates.
-    @discardableResult
-    func addFavorite() -> Favorite? {
-        guard let spot else { return nil }
-        let name = spotName?.trimmingCharacters(in: .whitespaces)
-        let favorite = Favorite(name: name?.isEmpty == false ? name! : spot.text, spot: spot)
-        favorites.append(favorite)
-        save(favorites, key: Key.favorites)
-        return favorite
-    }
-
-    /// Gives a favorite a new name. An empty name keeps the old one.
-    func renameFavorite(_ favorite: Favorite, to newName: String) {
-        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, let index = favorites.firstIndex(where: { $0.id == favorite.id }) else { return }
-        // The chosen place carries the favorite's name; keep it in step.
-        if spot == favorites[index].spot, spotName == favorites[index].name {
-            spotName = name
-        }
-        favorites[index].name = name
-        save(favorites, key: Key.favorites)
-    }
-
-    func removeFavorite(_ favorite: Favorite) {
-        favorites.removeAll { $0.id == favorite.id }
-        save(favorites, key: Key.favorites)
-    }
-
-    func saveRoute() {
-        guard waypoints.count >= 2 else { return }
-        let distance = Measurement(value: routeDistance, unit: UnitLength.meters)
-            .formatted(.measurement(width: .abbreviated, usage: .road))
-        let name = String(localized: "Route \(savedRoutes.count + 1) · \(distance)")
-        savedRoutes.append(SavedRoute(name: name, waypoints: waypoints, speedKmh: speedKmh))
-        save(savedRoutes, key: Key.savedRoutes)
-    }
-
-    func removeSavedRoute(_ route: SavedRoute) {
-        savedRoutes.removeAll { $0.id == route.id }
-        save(savedRoutes, key: Key.savedRoutes)
-    }
-
-    func load(_ route: SavedRoute) {
-        guard !isRouteActive else { return }
-        recordWaypoints()
-        mode = .route
-        speedKmh = route.speedKmh
-        waypoints = route.waypoints
-    }
-
-    private func save<T: Encodable>(_ value: T, key: String) {
-        if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
-    }
-
-    /// Uses the points of an imported file as the new route. Returns false if there are too few.
-    @discardableResult
-    func importRoute(_ spots: [Spot]) -> Bool {
-        guard !isRouteActive else { return false }
-        guard spots.count >= 2 else {
-            status = String(localized: "That file has no route with at least two points.")
-            return false
-        }
-        recordWaypoints()
-        mode = .route
-        if spots.count > Self.maxRoutedWaypoints { followRoads = false }
-        waypoints = spots
-        status = String(localized: "Imported a route with \(spots.count) points.")
-        return true
-    }
-
     // MARK: Route: waypoints and estimates
 
     /// True while a route is running or paused; the waypoints are locked then.
@@ -333,9 +268,6 @@ final class AppModel {
 
     /// True if the chosen speed plans the route for a car.
     var isDriving: Bool { speedKmh >= Self.drivingThresholdKmh }
-
-    /// Length of the current route path in meters.
-    var routeDistance: Double { RouteMath.length(of: routePath) }
 
     /// Estimated travel time of the whole route in seconds at the chosen speed.
     var routeDuration: Double { seconds(for: routeDistance) }
@@ -352,7 +284,7 @@ final class AppModel {
     var canUndoWaypoints: Bool { !waypointHistory.isEmpty && !isRouteActive }
 
     /// Remembers the current waypoints so the next change can be undone.
-    private func recordWaypoints() {
+    func recordWaypoints() {
         waypointHistory.append(waypoints)
         if waypointHistory.count > 50 { waypointHistory.removeFirst() }
     }

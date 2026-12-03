@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage(AppIcon.storageKey) private var choice = AppIconChoice.raccoon.rawValue
     @AppStorage(AppDelegate.resetOnQuitKey) private var resetOnQuit = false
+    @AppStorage(SoundEffect.enabledKey) private var soundsEnabled = true
     @Environment(\.colorScheme) private var colorScheme
 
     /// The version of the app, e.g. "1.2.0".
@@ -28,6 +29,16 @@ struct SettingsView: View {
                         legacyCard(option)
                     }
                 }
+                Text("Changes the icon in the Dock while RePlace. is running. The icon in Finder and in the Applications folder stays the same.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                SectionTitle("Sound")
+                SwitchRow("Sound effects", isOn: $soundsEnabled)
+                    .card()
             }
 
             VStack(alignment: .leading, spacing: 10) {
@@ -39,11 +50,6 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-
-            Text("Changes the icon in the Dock while RePlace. is running. The icon in Finder and in the Applications folder stays the same.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(28)
         .frame(width: 440)

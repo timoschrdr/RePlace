@@ -35,7 +35,7 @@ struct AppModelTests {
     private let c = Spot(latitude: 51.2, longitude: 7.2)
 
     private func makeModel() -> AppModel {
-        let model = AppModel(defaults: defaults)
+        let model = AppModel(defaults: defaults, notifier: .silent, sounds: .silent)
         model.followRoads = false
         return model
     }
@@ -122,6 +122,17 @@ struct AppModelTests {
         model.renameFavorite(favorite, to: "   ")               // empty: the old name stays
         #expect(model.favorites.last?.name == "Office")
         #expect(AppModel(defaults: defaults, notifier: .silent).favorites.last?.name == "Office")
+    }
+
+    @Test func theRouteLengthFollowsThePath() {
+        let model = makeModel()
+        model.mode = .route
+        model.addWaypoint(a)
+        #expect(model.routeDistance == 0)
+        model.addWaypoint(b)
+        #expect(model.routeDistance == RouteMath.length(of: [a, b]))
+        model.clearWaypoints()
+        #expect(model.routeDistance == 0)
     }
 
     // MARK: main action

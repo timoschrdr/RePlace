@@ -33,6 +33,16 @@
         }
       }
     },
+    "Mute sounds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Töne stummschalten"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "de": {
@@ -120,6 +130,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Simulation beendet. Dein iPhone nutzt wieder den echten Standort."
+          }
+        }
+      }
+    },
+    "Sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton"
+          }
+        }
+      }
+    },
+    "Sound effects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soundeffekte"
+          }
+        }
+      }
+    },
+    "Turn sounds on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Töne einschalten"
           }
         }
       }

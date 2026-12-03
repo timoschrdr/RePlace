@@ -1,3 +1,4 @@
+import AppKit
 import MapKit
 import SwiftUI
 
@@ -12,6 +13,7 @@ struct ContentView: View {
         )
     )
     @AppStorage(MapStyleChoice.storageKey) private var mapStyleRaw = MapStyleChoice.standard.rawValue
+    @AppStorage(SoundEffect.enabledKey) private var soundsEnabled = true
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -39,6 +41,9 @@ struct ContentView: View {
             // Notice an iPhone being plugged in or removed without pressing reload.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(6))
+                // In the background there is only something to watch while a simulation is active;
+                // otherwise starting devicectl every few seconds would just cost energy.
+                guard NSApp.isActive || model.isSimulating else { continue }
                 await model.refreshDevices(announce: false)
             }
         }
@@ -62,25 +67,45 @@ struct ContentView: View {
 
     // MARK: Map buttons
 
-    /// Round glass buttons in the corner of the map: switch between map and satellite, and "show the whole route".
+    /// Glass buttons in the corner of the map: map or satellite and sounds share one pill, "show
+    /// the whole route" sits below it.
     private var mapButtons: some View {
         VStack(spacing: 10) {
-            Button {
-                withAnimation(.calm) {
-                    mapStyleRaw = (mapStyleRaw == MapStyleChoice.standard.rawValue ? MapStyleChoice.satellite : .standard).rawValue
+            VStack(spacing: 0) {
+                Button {
+                    withAnimation(.calm) {
+                        mapStyleRaw = (mapStyleRaw == MapStyleChoice.standard.rawValue ? MapStyleChoice.satellite : .standard).rawValue
+                    }
+                } label: {
+                    buttonIcon(mapStyleRaw == MapStyleChoice.standard.rawValue ? "globe.europe.africa" : "map")
                 }
-            } label: {
-                glassIcon(mapStyleRaw == MapStyleChoice.standard.rawValue ? "globe.europe.africa" : "map")
+                .buttonStyle(.plain)
+                .help("Map style")
+                .accessibilityLabel("Map style")
+                .accessibilityValue(Text((MapStyleChoice(rawValue: mapStyleRaw) ?? .standard).title))
+
+                Divider()
+                    .frame(width: 20)
+
+                Button {
+                    soundsEnabled.toggle()
+                    if soundsEnabled { model.play(.locationSet) }  // let them hear what they turned on
+                } label: {
+                    buttonIcon(soundsEnabled ? "speaker.wave.2" : "speaker.slash")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .buttonStyle(.plain)
+                .help(soundsEnabled ? "Mute sounds" : "Turn sounds on")
+                .accessibilityLabel(soundsEnabled ? "Mute sounds" : "Turn sounds on")
             }
-            .buttonStyle(.plain)
-            .help("Map style")
-            .accessibilityLabel("Map style")
-            .accessibilityValue(Text((MapStyleChoice(rawValue: mapStyleRaw) ?? .standard).title))
+            .padding(.vertical, 3)
+            .glassEffect(.regular, in: .capsule)
 
             Button {
                 showRoute(onlyIfHidden: false)
             } label: {
-                glassIcon("scope")
+                buttonIcon("scope")
+                    .glassEffect(.regular, in: .circle)
             }
             .buttonStyle(.plain)
             .disabled(!canShowRoute)
@@ -94,12 +119,11 @@ struct ContentView: View {
 
     private var canShowRoute: Bool { model.mode == .route && model.routePath.count >= 2 }
 
-    private func glassIcon(_ name: String) -> some View {
+    private func buttonIcon(_ name: String) -> some View {
         Image(systemName: name)
             .font(.system(size: 15, weight: .semibold))
             .frame(width: 38, height: 38)
-            .glassEffect(.regular, in: .circle)
-            .contentShape(.circle)
+            .contentShape(.rect)
     }
 
     // MARK: Camera

@@ -6,12 +6,12 @@ extension AppModel {
 
     func markLocationSet(at date: Date = .now) {
         lastSetAt = date
-        defaults.set(date, forKey: "lastSetAt")
+        defaults.set(date, forKey: Key.lastSet)
     }
 
     func clearLocationSet() {
         lastSetAt = nil
-        defaults.removeObject(forKey: "lastSetAt")
+        defaults.removeObject(forKey: Key.lastSet)
     }
 
     func apply() async {
@@ -26,7 +26,6 @@ extension AppModel {
             self.spot = spot
         }
         await pauseRoute()
-        isPaused = false
         isBusy = true
         defer { isBusy = false }
         let result = await DeviceCtl.retrying {
@@ -35,10 +34,13 @@ extension AppModel {
         if result.ok {
             isSimulating = true
             noteSimulating(on: device)
+            // A paused route ends here: its position and progress no longer describe the iPhone.
+            discardRouteProgress()
             routeStartedAt = nil
             routeFinishedAt = nil
             markLocationSet()
             status = String(localized: "Location set: \(spot.text)")
+            play(.locationSet)
         } else {
             status = DeviceError.message(for: result.output)
         }
@@ -47,8 +49,6 @@ extension AppModel {
     func reset() async {
         guard let device = selectedDeviceID else { return }
         await pauseRoute()
-        isPaused = false
-        travelled = 0
         isBusy = true
         defer { isBusy = false }
         let result = await DeviceCtl.retrying { await DeviceCtl.clearLocation(device: device) }
@@ -56,18 +56,26 @@ extension AppModel {
             isSimulating = false
             simulatedDeviceID = nil
             connectionWatch.clearObservation()
-            movingPosition = nil
-            progress = 0
+            discardRouteProgress()
             routeStartedAt = nil
             routeFinishedAt = nil
             clearLocationSet()
             status = String(localized: "Simulation stopped. Your iPhone uses its real location again.")
+            play(.reset)
         } else {
             status = DeviceError.message(for: result.output)
         }
     }
 
     // MARK: Route
+
+    /// Forgets how far a route got; the next start begins at its first point.
+    func discardRouteProgress() {
+        isPaused = false
+        travelled = 0
+        progress = 0
+        movingPosition = nil
+    }
 
     /// Starts the route from the beginning, or continues it after a pause.
     func startRoute() {
@@ -130,7 +138,7 @@ extension AppModel {
         guard !Task.isCancelled else { return }
 
         // After a pause only the rest of the path is walked, so the speed may have changed.
-        let total = RouteMath.length(of: routePath)
+        let total = routeDistance
         let base = travelled
         var stops = RouteMath.stops(
             along: RouteMath.remainder(of: routePath, after: base),
@@ -194,5 +202,6 @@ extension AppModel {
         routeFinishedAt = .now
         markLocationSet()
         status = String(localized: "Route finished. Your iPhone stays at the end point.")
+        play(.arrived)
     }
 }

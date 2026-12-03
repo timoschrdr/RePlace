@@ -5,8 +5,8 @@ import SwiftUI
 extension Color {
     /// The accent of the app, taken from the raccoon icon: a warm coral between orange and pink.
     static let brand = Color(red: 0.91, green: 0.33, blue: 0.30)
-    static let brandLight = Color(red: 0.95, green: 0.48, blue: 0.27)
-    static let brandDark = Color(red: 0.85, green: 0.24, blue: 0.35)
+    nonisolated static let brandLight = Color(red: 0.95, green: 0.48, blue: 0.27)
+    nonisolated static let brandDark = Color(red: 0.85, green: 0.24, blue: 0.35)
 }
 
 extension LinearGradient {

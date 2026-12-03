@@ -35,11 +35,13 @@ Open `RePlace.xcodeproj` in Xcode, choose **My Mac** and press ⌘R. It is signe
 
 **Favorites:** the plus button saves the current location and lets you name it right away; rename it later with the pencil that appears on hover, or by right-clicking.
 
+**Sounds:** a quiet tone confirms when a location is set, reset or a route arrives. Mute it with the speaker button on the map or in **Settings**.
+
 **Route:** switch to **Route** and click the map (or pick a place) to add waypoints. Drag a pin to move it, undo with ⌥⌘Z. Choose a speed, then **Start Route**. The iPhone moves along the route and stops at the last waypoint. **Pause** and **Continue** work at any time, even with a different speed. The sidebar shows the estimated end time, which becomes the real arrival time. Routes can be saved, **imported and exported as GPX** (menu *Simulation*, or drop a `.gpx` file on the window). The route and its pins only show in route mode. Your waypoints and settings are remembered.
 
 **Options** (folded away by default): **Follow roads** routes the whole trip from first to last waypoint with Apple Maps, so longer drives use the motorway, and waypoints only count where the route would otherwise miss them. **Prefer motorways** (from 20 km/h) takes a motorway route when one exists, even if a route through town is a little faster. A route can only join a motorway at its ramps, so for short trips click near an on-ramp and an exit. With **Follow roads** off, the path is a straight line through your clicks.
 
-**Shortcuts:** ⌘↩ main button, ⌘R reset, ⌥⌘Z undo, ⌘O import GPX, ⌘E export. The round buttons on the map switch between map and satellite and show the whole route. **Settings** (⌘,) lets you pick another app icon for the Dock.
+**Shortcuts:** ⌘↩ main button, ⌘R reset, ⌥⌘Z undo, ⌘O import GPX, ⌘E export. The buttons on the map switch between map and satellite, mute the sounds and show the whole route. **Settings** (⌘,) lets you pick another app icon for the Dock.
 
 ## Tests
 
