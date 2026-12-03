@@ -256,10 +256,26 @@ final class AppModel {
 
     // MARK: Favorites and saved routes
 
-    func addFavorite() {
-        guard let spot else { return }
+    /// Saves the current location, named after the chosen place or else its coordinates.
+    @discardableResult
+    func addFavorite() -> Favorite? {
+        guard let spot else { return nil }
         let name = spotName?.trimmingCharacters(in: .whitespaces)
-        favorites.append(Favorite(name: name?.isEmpty == false ? name! : spot.text, spot: spot))
+        let favorite = Favorite(name: name?.isEmpty == false ? name! : spot.text, spot: spot)
+        favorites.append(favorite)
+        save(favorites, key: Key.favorites)
+        return favorite
+    }
+
+    /// Gives a favorite a new name. An empty name keeps the old one.
+    func renameFavorite(_ favorite: Favorite, to newName: String) {
+        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, let index = favorites.firstIndex(where: { $0.id == favorite.id }) else { return }
+        // The chosen place carries the favorite's name; keep it in step.
+        if spot == favorites[index].spot, spotName == favorites[index].name {
+            spotName = name
+        }
+        favorites[index].name = name
         save(favorites, key: Key.favorites)
     }
 

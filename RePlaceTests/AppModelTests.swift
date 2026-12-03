@@ -111,6 +111,19 @@ struct AppModelTests {
         #expect(model.favorites.last?.name == b.text)
     }
 
+    @Test func favoritesCanBeRenamedAndKeepTheirNameAfterARestart() throws {
+        let defaults = MemoryDefaults()
+        let model = AppModel(defaults: defaults, notifier: .silent)
+        model.select(a, name: "Home")
+        let favorite = try #require(model.addFavorite())
+        model.renameFavorite(favorite, to: "  Office  ")
+        #expect(model.favorites.last?.name == "Office")
+        #expect(model.spotName == "Office")
+        model.renameFavorite(favorite, to: "   ")               // empty: the old name stays
+        #expect(model.favorites.last?.name == "Office")
+        #expect(AppModel(defaults: defaults, notifier: .silent).favorites.last?.name == "Office")
+    }
+
     // MARK: main action
 
     @Test func mainActionFollowsTheModeAndTheState() {
