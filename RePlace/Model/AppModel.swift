@@ -84,6 +84,24 @@ final class AppModel {
     var movingPosition: Spot?
     var isCalculatingRoute = false
 
+    // MARK: Current position
+
+    /// The position last sent to the iPhone, while that simulation may still be active. Kept
+    /// across launches for the same reason as `lastSetAt`.
+    var simulatedSpot: Spot? {
+        didSet {
+            if let data = simulatedSpot.flatMap({ try? JSONEncoder().encode($0) }) {
+                defaults.set(data, forKey: Key.simulatedSpot)
+            } else {
+                defaults.removeObject(forKey: Key.simulatedSpot)
+            }
+        }
+    }
+    /// The position of this Mac, shown while nothing is simulated. Never stored or sent.
+    var realSpot: Spot?
+    /// Counts up when the map should move to the current position.
+    var focusRequest = 0
+
     // MARK: Time stamps
 
     /// When the single location was last set (or the last route ended). Kept across launches,
@@ -109,6 +127,7 @@ final class AppModel {
     let defaults: UserDefaults
     let notifier: Notifier
     let sounds: SoundPlayer
+    let locator: Locator
     /// The device the simulation was sent to, and the watch that decides about alerts for it.
     var simulatedDeviceID: String?
     var connectionWatch = ConnectionWatch()
@@ -125,6 +144,7 @@ final class AppModel {
         static let favorites = "favorites"
         static let savedRoutes = "savedRoutes"
         static let lastSet = "lastSetAt"
+        static let simulatedSpot = "simulatedSpot"
         static let session = "session"
     }
 
@@ -137,10 +157,12 @@ final class AppModel {
         var waypoints: [Spot]
     }
 
-    init(defaults: UserDefaults = .standard, notifier: Notifier = .system, sounds: SoundPlayer = .system) {
+    init(defaults: UserDefaults = .standard, notifier: Notifier = .system, sounds: SoundPlayer = .system,
+         locator: Locator = .system) {
         self.defaults = defaults
         self.notifier = notifier
         self.sounds = sounds
+        self.locator = locator
         if let data = defaults.data(forKey: Key.favorites),
            let saved = try? JSONDecoder().decode([Favorite].self, from: data) {
             favorites = saved
@@ -164,10 +186,16 @@ final class AppModel {
             waypoints = session.waypoints
         }
         lastSetAt = defaults.object(forKey: Key.lastSet) as? Date
+        if let data = defaults.data(forKey: Key.simulatedSpot) {
+            simulatedSpot = try? JSONDecoder().decode(Spot.self, from: data)
+        }
         if let lastSetAt {
             // The simulated location stays on the iPhone after the app quits, so be honest about it.
             isSimulating = true
             status = String(localized: "A location was set \(lastSetAt.stamp) and may still be active. Press Reset to end it.")
+        } else if simulatedSpot != nil {  // quit in the middle of a route
+            isSimulating = true
+            status = String(localized: "A simulated location may still be active. Press Reset to end it.")
         }
         if !waypoints.isEmpty { scheduleRouteRefresh() }
     }
@@ -234,6 +262,7 @@ final class AppModel {
         } else {
             spot = newSpot
         }
+        if !(mode == .route && isRouteActive) { play(.pick) }  // locked waypoints take no tap
     }
 
     /// A place picked from the search results or the favorites. The map moves there.
@@ -241,6 +270,7 @@ final class AppModel {
         spot = newSpot
         spotName = name
         if mode == .route { addWaypoint(newSpot) }
+        play(.pick)
     }
 
     func choose(_ item: MKMapItem) {
@@ -299,6 +329,7 @@ final class AppModel {
         guard !isRouteActive, waypoints.indices.contains(index) else { return }
         recordWaypoints()
         waypoints.remove(at: index)
+        play(.remove)
     }
 
     func clearWaypoints() {
@@ -307,6 +338,7 @@ final class AppModel {
         waypoints.removeAll()
         movingPosition = nil
         progress = 0
+        play(.remove)
     }
 
     /// Call once when the user starts dragging a waypoint, so the whole drag is one undo step.
@@ -323,6 +355,7 @@ final class AppModel {
     func undoWaypoints() {
         guard canUndoWaypoints, let previous = waypointHistory.popLast() else { return }
         waypoints = previous
+        play(.remove)
     }
 
     // MARK: Main action
@@ -364,8 +397,10 @@ final class AppModel {
         case .setLocation:
             Task { await apply() }
         case .startRoute, .resume:
+            play(.open)
             startRoute()
         case .pause:
+            play(.close)  // here, because Set Location and Reset also pause on their way
             Task { await pauseRoute() }
         }
     }

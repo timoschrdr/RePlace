@@ -37,7 +37,10 @@ struct FavoritesSection: View {
                                 editingID = nil
                             }
                         } else {
-                            FavoriteRow(model: model, favorite: favorite) { editingID = favorite.id }
+                            FavoriteRow(model: model, favorite: favorite) {
+                                model.play(.pick)
+                                editingID = favorite.id
+                            }
                         }
                     }
                     .transition(.opacity.combined(with: .scale(scale: 0.97)))

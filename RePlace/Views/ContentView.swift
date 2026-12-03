@@ -6,6 +6,8 @@ import SwiftUI
 struct ContentView: View {
     let model: AppModel
     @State private var visibleRegion: MKCoordinateRegion?
+    /// Where the map looks from; needed to zoom in steps.
+    @State private var camera: MapCamera?
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: 52.5163, longitude: 13.3777),
@@ -17,7 +19,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            MapPane(model: model, position: $position, visibleRegion: $visibleRegion)
+            MapPane(model: model, position: $position, visibleRegion: $visibleRegion, camera: $camera)
                 // Reserve the sidebar's width so Apple's Maps logo and legal link
                 // (bottom-left) stay visible instead of being covered by the panel.
                 .safeAreaInset(edge: .leading, spacing: 0) {
@@ -32,12 +34,15 @@ struct ContentView: View {
                 .padding(12)
         }
         .overlay(alignment: .topTrailing) { mapButtons }
+        .overlay(alignment: .bottomTrailing) { zoomButtons }
         .overlay(alignment: .bottom) { StatusPill(model: model) }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .navigationTitle("RePlace.")
         .tint(.brand)
+        .environment(\.playSound) { model.play($0) }
         .task {
             await model.refreshDevices()
+            await model.showCurrentLocation(announce: false)
             // Notice an iPhone being plugged in or removed without pressing reload.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(6))
@@ -60,6 +65,10 @@ struct ContentView: View {
             guard let new else { return }
             withAnimation(.calm) { position = Self.region(around: new, span: 0.02) }
         }
+        .onChange(of: model.focusRequest) {
+            guard let spot = model.currentSpot else { return }
+            withAnimation(.calm) { position = Self.region(around: spot, span: 0.02) }
+        }
         .onChange(of: model.isCalculatingRoute) { _, calculating in
             if !calculating { showRoute(onlyIfHidden: true) }
         }
@@ -67,12 +76,13 @@ struct ContentView: View {
 
     // MARK: Map buttons
 
-    /// Glass buttons in the corner of the map: map or satellite and sounds share one pill, "show
-    /// the whole route" sits below it.
+    /// Glass buttons in the corner of the map: map or satellite, "show current
+    /// location" and sounds share one pill, "show the whole route" sits below it.
     private var mapButtons: some View {
         VStack(spacing: 10) {
             VStack(spacing: 0) {
                 Button {
+                    model.play(mapStyleRaw == MapStyleChoice.standard.rawValue ? .toRoute : .toPoint)
                     withAnimation(.calm) {
                         mapStyleRaw = (mapStyleRaw == MapStyleChoice.standard.rawValue ? MapStyleChoice.satellite : .standard).rawValue
                     }
@@ -83,6 +93,19 @@ struct ContentView: View {
                 .help("Map style")
                 .accessibilityLabel("Map style")
                 .accessibilityValue(Text((MapStyleChoice(rawValue: mapStyleRaw) ?? .standard).title))
+
+                Divider()
+                    .frame(width: 20)
+
+                Button {
+                    model.play(.pick)
+                    Task { await model.showCurrentLocation(announce: true) }
+                } label: {
+                    buttonIcon("location")
+                }
+                .buttonStyle(.plain)
+                .help("Show current location")
+                .accessibilityLabel("Show current location")
 
                 Divider()
                     .frame(width: 20)
@@ -102,6 +125,7 @@ struct ContentView: View {
             .glassEffect(.regular, in: .capsule)
 
             Button {
+                model.play(.pick)
                 showRoute(onlyIfHidden: false)
             } label: {
                 buttonIcon("scope")
@@ -115,6 +139,47 @@ struct ContentView: View {
         }
         .padding(.top, 14)
         .padding(.trailing, 14)
+    }
+
+    /// Zooming sits in the bottom corner, above the compass.
+    private var zoomButtons: some View {
+        VStack(spacing: 0) {
+            zoomButton("plus", "Zoom in", factor: 0.5)
+            Divider()
+                .frame(width: 20)
+            zoomButton("minus", "Zoom out", factor: 2)
+        }
+        .padding(.vertical, 3)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.trailing, 12)
+        .padding(.bottom, 70)
+    }
+
+    private func zoomButton(_ symbol: String, _ title: LocalizedStringKey, factor: Double) -> some View {
+        Button {
+            zoom(by: factor)
+        } label: {
+            buttonIcon(symbol)
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
+    }
+
+    /// Distances of the camera in meters between which the buttons zoom.
+    private static let zoomRange = 150.0...40_000_000.0
+
+    private func zoom(by factor: Double) {
+        guard var next = camera else { return }
+        let distance = min(max(next.distance * factor, Self.zoomRange.lowerBound), Self.zoomRange.upperBound)
+        guard abs(distance - next.distance) > 1 else {
+            model.play(.bump)
+            return
+        }
+        model.play(factor < 1 ? .zoomIn : .zoomOut)
+        next.distance = distance
+        camera = next  // so that quick clicks add up before the map reports back
+        withAnimation(.calm) { position = .camera(next) }
     }
 
     private var canShowRoute: Bool { model.mode == .route && model.routePath.count >= 2 }

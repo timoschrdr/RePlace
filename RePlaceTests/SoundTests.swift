@@ -20,12 +20,30 @@ struct SoundTests {
         let data = effect.waveFile()
         #expect(String(decoding: data.prefix(4), as: UTF8.self) == "RIFF")
         #expect(data.count == 44 + effect.samples().left.count * 4)
+        #expect(SoundEffect.pick.samples().left == SoundEffect.pick.samples().left)  // repeatable
+    }
+
+    @Test(arguments: SoundEffect.allCases) func everyEffectCanBeHeard(effect: SoundEffect) {
+        let loudest = effect.samples().left.map(abs).max() ?? 0
+        #expect(loudest > 0.01)
+    }
+
+    @MainActor @Test func buttonsHaveTheirSounds() {
+        var played: [SoundEffect] = []
+        let model = AppModel(defaults: MemoryDefaults(), notifier: .silent, sounds: SoundPlayer(play: { played.append($0) }), locator: .silent)
+        model.mode = .route
+        model.mapTapped(Spot(latitude: 52.5, longitude: 13.3))
+        model.mapTapped(Spot(latitude: 52.6, longitude: 13.4))
+        model.saveRoute()
+        model.undoWaypoints()
+        model.clearWaypoints()
+        #expect(played == [.pick, .pick, .save, .remove, .remove])
     }
 
     @MainActor @Test func mutedSoundsAreNotPlayed() {
         let defaults = MemoryDefaults()
         var played: [SoundEffect] = []
-        let model = AppModel(defaults: defaults, notifier: .silent, sounds: SoundPlayer(play: { played.append($0) }))
+        let model = AppModel(defaults: defaults, notifier: .silent, sounds: SoundPlayer(play: { played.append($0) }), locator: .silent)
         model.play(.locationSet)                                // on by default
         defaults.set(false, forKey: SoundEffect.enabledKey)
         model.play(.reset)

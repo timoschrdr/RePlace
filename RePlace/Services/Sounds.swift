@@ -1,10 +1,13 @@
 import AppKit
 
-/// The quiet sounds that confirm what happened on the iPhone: breathing synth chords, low and
-/// wide, whose brightness opens and closes again in a soft room. They are computed instead of
-/// shipped as audio files.
+/// The quiet sounds of the app. What happens on the iPhone is confirmed by breathing synth
+/// chords, low and wide, whose brightness opens and closes again in a soft room. The buttons
+/// answer with softer taps (see `InterfaceSynth`). All of them are computed instead of shipped
+/// as audio files.
 nonisolated enum SoundEffect: CaseIterable {
     case locationSet, reset, arrived
+    // Buttons
+    case toPoint, toRoute, pick, zoomIn, zoomOut, save, remove, open, close, bump
 
     /// The setting that mutes all effects. On unless the user turned it off.
     static let enabledKey = "soundEffects"
@@ -12,6 +15,62 @@ nonisolated enum SoundEffect: CaseIterable {
     static let sampleRate = 44_100
     /// Loudest sample relative to full scale; deliberately low.
     static let volume = 0.17
+
+    /// How a button sound is made; nil for the chords.
+    var recipe: InterfaceSynth.Recipe? {
+        typealias S = InterfaceSynth
+        // A switch: a soft wooden click, as if it locks into place, with a faint echo.
+        func switched(_ base: Double, pan: Double) -> S.Recipe {
+            S.Recipe(strikes: [
+                S.Strike(frequency: base, partials: S.marimba, volume: 0.07, send: 0.25, pan: pan),
+                S.Strike(frequency: base * 2, partials: [(1, 1, 0.5)], volume: 0.012, delay: 0.03, send: 0.7),
+            ], air: [S.Air(from: 1400, to: 900, q: 1.2, volume: 0.005, attack: 0.002, duration: 0.05, send: 0, lowpass: false)])
+        }
+        // A step: a card that glides over felt and comes to rest.
+        func step(_ note: Double, pan: Double) -> S.Recipe {
+            S.Recipe(strikes: [
+                S.Strike(frequency: note, partials: S.marimba, volume: 0.05, delay: 0.09, glide: 0.99, send: 0.3, pan: pan / 2, cutoff: 1100),
+            ], air: [S.Air(from: 420, to: 260, q: 0.5, volume: 0.01, attack: 0.06, duration: 0.24, send: 0.25, pan: pan)])
+        }
+
+        switch self {
+        case .locationSet, .reset, .arrived: return nil
+        case .toPoint: return switched(S.a4, pan: 0.15)
+        case .toRoute: return switched(S.fs4, pan: -0.15)
+        case .zoomIn: return step(S.e4, pan: 0.2)
+        case .zoomOut: return step(S.d4, pan: -0.2)
+        case .pick:      // a muffled, soft wooden dab
+            return S.Recipe(strikes: [
+                S.Strike(frequency: S.a4, partials: S.marimba, volume: 0.04, delay: 0.01, glide: 0.99, send: 0.2, cutoff: 800),
+            ], air: [S.Air(from: 700, to: 380, volume: 0.006, attack: 0.008, duration: 0.08, send: 0.1)])
+        case .save:      // two wooden steps up with a glint
+            return S.Recipe(strikes: [
+                S.Strike(frequency: S.d4, partials: S.marimba, volume: 0.045, send: 0.35, pan: -0.15, cutoff: 1100),
+                S.Strike(frequency: S.a4, partials: S.marimba, volume: 0.05, delay: 0.09, send: 0.4, pan: 0.15, cutoff: 1300),
+                S.Strike(frequency: S.d5, partials: S.glass, volume: 0.009, attack: 0.02, delay: 0.15, send: 0.8, cutoff: 1600),
+            ])
+        case .remove:    // two steps down, brushed away
+            return S.Recipe(strikes: [
+                S.Strike(frequency: S.fs4, partials: S.marimba, volume: 0.045, glide: 0.985, send: 0.25, pan: 0.15, cutoff: 900),
+                S.Strike(frequency: S.d4, partials: S.marimba, volume: 0.045, delay: 0.075, glide: 0.98, send: 0.3, pan: -0.15, cutoff: 750),
+            ], air: [S.Air(from: 600, to: 200, q: 0.5, volume: 0.008, attack: 0.015, duration: 0.16, send: 0.2)])
+        case .open:      // the room opens: a floating chord that sets in slowly
+            return S.Recipe(strikes: [
+                S.Strike(frequency: S.d4, partials: S.pad, volume: 0.03, attack: 0.07, send: 0.8, cutoff: 1100),
+                S.Strike(frequency: S.a4, partials: S.pad, volume: 0.02, attack: 0.09, delay: 0.06, send: 0.8, cutoff: 1300),
+                S.Strike(frequency: S.fs5, partials: S.glass, volume: 0.008, attack: 0.02, delay: 0.14, send: 0.9, cutoff: 1600),
+            ], air: [S.Air(from: 180, to: 600, q: 0.5, volume: 0.01, attack: 0.12, duration: 0.45, send: 0.6)])
+        case .close:     // the same colour, falling and shorter
+            return S.Recipe(strikes: [
+                S.Strike(frequency: S.a4, partials: S.pad, volume: 0.018, attack: 0.02, glide: 0.985, send: 0.7, cutoff: 1100),
+                S.Strike(frequency: S.d4, partials: S.pad, volume: 0.026, attack: 0.03, delay: 0.07, send: 0.7, cutoff: 900),
+            ], air: [S.Air(from: 600, to: 180, q: 0.5, volume: 0.009, attack: 0.03, duration: 0.3, send: 0.5)])
+        case .bump:      // a deep, muffled knock: this does not work
+            return S.Recipe(strikes: [
+                S.Strike(frequency: S.a3, partials: [(1, 1, 0.2), (2, 0.35, 0.08), (2.6, 0.12, 0.05)], volume: 0.07, glide: 0.94, send: 0.2, cutoff: 900),
+            ], air: [S.Air(from: 250, to: 120, q: 0.8, volume: 0.007, attack: 0.004, duration: 0.08, send: 0)])
+        }
+    }
 
     /// One note of a phrase.
     struct Note {
@@ -44,6 +103,8 @@ nonisolated enum SoundEffect: CaseIterable {
              Note(frequency: 369.99, start: 0.71, level: 0.55, pan: -0.5, decay: 2.5),
              Note(frequency: 440.00, start: 0.73, level: 0.50, pan: 0.5, decay: 2.5),
              Note(frequency: 659.25, start: 0.82, level: 0.28, decay: 2.5)]
+        default:
+            []
         }
     }
 
@@ -52,6 +113,7 @@ nonisolated enum SoundEffect: CaseIterable {
         case .locationSet: 1.7
         case .reset: 1.6
         case .arrived: 2.7
+        default: 0
         }
     }
 
@@ -83,6 +145,7 @@ nonisolated enum SoundEffect: CaseIterable {
 
     /// Left and right channel, samples between -1 and 1.
     func samples() -> (left: [Double], right: [Double]) {
+        if let recipe { return InterfaceSynth.render(recipe) }
         let rate = Double(Self.sampleRate)
         let count = Int(duration * rate)
         var left = [Double](repeating: 0, count: count)

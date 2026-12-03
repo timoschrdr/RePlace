@@ -33,15 +33,17 @@ Open `RePlace.xcodeproj` in Xcode, choose **My Mac** and press ⌘R. It is signe
 
 **Point:** choose your iPhone (a small symbol shows whether it is connected by cable or over the network), search an address (suggestions appear while you type), click the map or enter `latitude, longitude` (decimal commas work too), then press **Set Location**. The sidebar shows when it was set. **Reset** brings back the real location; the simulation also ends when the connection is lost. If the iPhone disconnects while a simulation is active, RePlace. shows a notification (not for drops that are over within 10 seconds, and not again after two within 10 minutes). It stays on the iPhone if you just quit the app, so RePlace. tells you at the next start; **Settings** can reset it for you when you quit.
 
+**Where is the iPhone?** A dot on the map shows the current position: red where RePlace. put the iPhone, blue for the real location after **Reset**. `devicectl` cannot read the iPhone's own position, so the blue dot is the location of your Mac (macOS asks for permission once). It is only displayed: **Reset** just ends the simulation and sends no position to the iPhone.
+
 **Favorites:** the plus button saves the current location and lets you name it right away; rename it later with the pencil that appears on hover, or by right-clicking.
 
-**Sounds:** a quiet tone confirms when a location is set, reset or a route arrives. Mute it with the speaker button on the map or in **Settings**.
+**Sounds:** soft synth chords confirm when a location is set, reset or a route arrives, and the buttons, switches and zoom answer with quiet wooden taps. Mute them with the speaker button on the map or in **Settings**.
 
 **Route:** switch to **Route** and click the map (or pick a place) to add waypoints. Drag a pin to move it, undo with ⌥⌘Z. Choose a speed, then **Start Route**. The iPhone moves along the route and stops at the last waypoint. **Pause** and **Continue** work at any time, even with a different speed. The sidebar shows the estimated end time, which becomes the real arrival time. Routes can be saved, **imported and exported as GPX** (menu *Simulation*, or drop a `.gpx` file on the window). The route and its pins only show in route mode. Your waypoints and settings are remembered.
 
 **Options** (folded away by default): **Follow roads** routes the whole trip from first to last waypoint with Apple Maps, so longer drives use the motorway, and waypoints only count where the route would otherwise miss them. **Prefer motorways** (from 20 km/h) takes a motorway route when one exists, even if a route through town is a little faster. A route can only join a motorway at its ramps, so for short trips click near an on-ramp and an exit. With **Follow roads** off, the path is a straight line through your clicks.
 
-**Shortcuts:** ⌘↩ main button, ⌘R reset, ⌥⌘Z undo, ⌘O import GPX, ⌘E export. The buttons on the map switch between map and satellite, mute the sounds and show the whole route. **Settings** (⌘,) lets you pick another app icon for the Dock.
+**Shortcuts:** ⌘↩ main button, ⌘R reset, ⌥⌘Z undo, ⌘O import GPX, ⌘E export. The buttons on the map switch between map and satellite, show the current location, mute the sounds, show the whole route and (bottom right) zoom. **Settings** (⌘,) lets you pick another app icon for the Dock.
 
 ## Tests
 
@@ -49,7 +51,7 @@ Open `RePlace.xcodeproj` in Xcode, choose **My Mac** and press ⌘R. It is signe
 
 ## Privacy
 
-RePlace. collects nothing and has no accounts, analytics or tracking. The map, address search and road routing come from Apple Maps, so search text and, with **Follow roads** on, waypoint coordinates are sent to Apple ([privacy policy](https://www.apple.com/legal/privacy/)). Coordinates reach only the iPhone you select, through `devicectl`. Favorites, saved routes, your last waypoints and settings, the chosen icon and the time of the last location are stored locally in the app's preferences.
+RePlace. collects nothing and has no accounts, analytics or tracking. The map, address search and road routing come from Apple Maps, so search text and, with **Follow roads** on, waypoint coordinates are sent to Apple ([privacy policy](https://www.apple.com/legal/privacy/)). Coordinates reach only the iPhone you select, through `devicectl`. The Mac's location is used only to draw the marker; it is not saved or sent to the iPhone. Favorites, saved routes, your last waypoints and settings, the chosen icon and the position and time of the last simulation are stored locally in the app's preferences.
 
 ## Responsible use
 

@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "A simulated location may still be active. Press Reset to end it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein simulierter Standort ist vielleicht noch aktiv. Mit „Zurücksetzen“ beendest du ihn."
+          }
+        }
+      }
+    },
     "About RePlace.": {
       "extractionState": "manual",
       "localizations": {
@@ -94,6 +104,16 @@
         }
       }
     },
+    "Real location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echter Standort"
+          }
+        }
+      }
+    },
     "Rename": {
       "localizations": {
         "de": {
@@ -124,6 +144,26 @@
         }
       }
     },
+    "Show current location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuellen Standort zeigen"
+          }
+        }
+      }
+    },
+    "Simulated location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierter Standort"
+          }
+        }
+      }
+    },
     "Simulation stopped. Your iPhone uses its real location again.": {
       "localizations": {
         "de": {
@@ -150,6 +190,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soundeffekte"
+          }
+        }
+      }
+    },
+    "The position of this Mac is not available right now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Standort dieses Mac ist gerade nicht verfügbar."
+          }
+        }
+      }
+    },
+    "To see the real position, allow RePlace. under System Settings → Privacy & Security → Location Services.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um den echten Standort zu sehen, erlaube RePlace. unter Systemeinstellungen → Datenschutz & Sicherheit → Ortungsdienste."
           }
         }
       }
@@ -330,6 +390,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ort wählen: auf die Karte klicken, Adresse suchen oder Koordinaten einfügen."
+          }
+        }
+      }
+    },
+    "Zoom in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergrößern"
+          }
+        }
+      }
+    },
+    "Zoom out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkleinern"
           }
         }
       }

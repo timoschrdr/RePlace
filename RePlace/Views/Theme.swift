@@ -1,5 +1,10 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Plays a sound; for views that do not know the model. Silent unless a window provides it.
+    @Entry var playSound: @MainActor (SoundEffect) -> Void = { _ in }
+}
+
 // MARK: Colors
 
 extension Color {
@@ -184,6 +189,7 @@ struct ValueRow: View {
 struct SwitchRow: View {
     let title: LocalizedStringKey
     @Binding var isOn: Bool
+    @Environment(\.playSound) private var playSound
 
     init(_ title: LocalizedStringKey, isOn: Binding<Bool>) {
         self.title = title
@@ -194,7 +200,12 @@ struct SwitchRow: View {
         HStack {
             Text(title)
             Spacer(minLength: 12)
-            Toggle("", isOn: $isOn)
+            Toggle("", isOn: Binding {
+                isOn
+            } set: { on in
+                isOn = on
+                playSound(on ? .toPoint : .toRoute)  // the higher click for on
+            })
                 .labelsHidden()
                 .toggleStyle(.switch)
         }
@@ -208,6 +219,7 @@ struct SwitchRow: View {
 struct Collapsible<Accessory: View, Content: View>: View {
     let title: LocalizedStringKey
     @State private var isExpanded: Bool
+    @Environment(\.playSound) private var playSound
     @ViewBuilder var accessory: Accessory
     @ViewBuilder var content: Content
 
@@ -227,6 +239,7 @@ struct Collapsible<Accessory: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Button {
+                    playSound(isExpanded ? .close : .open)
                     withAnimation(.calm) { isExpanded.toggle() }
                 } label: {
                     HStack(spacing: 6) {

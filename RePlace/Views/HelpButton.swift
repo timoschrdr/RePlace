@@ -3,6 +3,7 @@ import SwiftUI
 /// The question mark in the corner of the sidebar and the explanation it opens.
 struct HelpButton: View {
     @State private var isShown = false
+    @Environment(\.playSound) private var playSound
 
     var body: some View {
         HStack {
@@ -15,6 +16,8 @@ struct HelpButton: View {
             .help("Help")
             .accessibilityLabel("Help")
             .popover(isPresented: $isShown, arrowEdge: .top) { content }
+            // Also covers closing it with a click elsewhere.
+            .onChange(of: isShown) { playSound(isShown ? .open : .close) }
             Spacer()
         }
         .padding(.horizontal, 20)

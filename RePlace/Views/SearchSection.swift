@@ -16,6 +16,7 @@ struct SearchSection: View {
                     .onSubmit { Task { await model.search() } }
                 if !model.query.isEmpty {
                     Button {
+                        model.play(.remove)
                         withAnimation(.calm) { model.query = "" }
                     } label: {
                         Image(systemName: "xmark.circle.fill")
