@@ -428,6 +428,25 @@ struct AppModelTests {
     private let phone = Device(id: "phone", name: "iPhone", model: "iPhone", connected: true, transport: .network)
     private let simulator = Device(id: "sim", name: "A Simulator", model: "iPhone", connected: true, isSimulator: true)
 
+    @Test func theHintNamesTheNextStepUntilThereIsAMessage() {
+        let model = makeModel()
+        #expect(!model.isReady && model.statusText == String(localized: "Choose a device and a location."))
+        model.devices = [phone]
+        model.selectedDeviceID = "phone"
+        #expect(!model.isReady && model.statusText == String(localized: "Choose a location."))
+        model.mapTapped(a)
+        #expect(model.isReady && model.statusText == String(localized: "Ready. Press “Set Location”."))
+        model.mode = .route
+        model.mapTapped(a)
+        #expect(!model.isReady && model.statusText == String(localized: "Add at least two waypoints."))
+        model.mapTapped(b)
+        #expect(model.isReady && model.statusText == String(localized: "Ready. Press “Start Route”."))
+        model.status = "Something happened"
+        #expect(model.statusText == "Something happened")
+        model.undoWaypoints()                                   // the message no longer fits
+        #expect(model.statusText == String(localized: "Add at least two waypoints."))
+    }
+
     @Test func theChosenDeviceIsKeptWhenItDisconnects() {
         let model = makeModel()
         model.devices = [phone, simulator]

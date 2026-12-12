@@ -22,6 +22,16 @@
         }
       }
     },
+    "Add at least two waypoints.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge mindestens zwei Wegpunkte hinzu."
+          }
+        }
+      }
+    },
     "Avoid": {
       "localizations": {
         "de": {
@@ -49,6 +59,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle ein Gerät und einen Ort."
+          }
+        }
+      }
+    },
+    "Choose a location.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle einen Ort."
           }
         }
       }
@@ -170,6 +190,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bevorzugen"
+          }
+        }
+      }
+    },
+    "Ready. Press “Set Location”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit. Klicke auf „Standort festlegen“."
+          }
+        }
+      }
+    },
+    "Ready. Press “Start Route”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit. Klicke auf „Route starten“."
           }
         }
       }

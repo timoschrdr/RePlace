@@ -21,7 +21,10 @@ final class AppModel {
     private(set) var selectedDevice: Device?
     var isSelectedDeviceConnected: Bool { devices.contains { $0.id == selectedDeviceID } }
     var spot: Spot? {
-        didSet { if let spot { coordText = spot.text } }
+        didSet {
+            if let spot { coordText = spot.text }
+            if spot != oldValue { clearStatus() }
+        }
     }
     /// Name of the chosen place if it came from a search or a favorite; used to name favorites.
     var spotName: String?
@@ -39,17 +42,24 @@ final class AppModel {
     var searchResults: [MKMapItem] = []
     var favorites: [Favorite] = []
     var savedRoutes: [SavedRoute] = []
-    var status = String(localized: "Choose a device and a location.")
+    /// The last message about something that happened; empty if there is nothing to report.
+    var status = ""
+    /// What the map shows: the last message, or what to do next.
+    var statusText: String { status.isEmpty ? hint : status }
     var isBusy = false
     var isSimulating = false
 
     // MARK: Route settings and state
 
     var mode: TargetMode = .point {
-        didSet { saveSession() }
+        didSet {
+            if mode != oldValue { clearStatus() }
+            saveSession()
+        }
     }
     var waypoints: [Spot] = [] {
         didSet {
+            if waypoints != oldValue { clearStatus() }
             scheduleRouteRefresh()
             saveSession()
         }
@@ -311,7 +321,7 @@ final class AppModel {
         if devices.isEmpty {
             if announce || hadDevices { status = noDevice }
         } else if !hadDevices, status == noDevice {
-            status = String(localized: "Choose a device and a location.")
+            status = ""
         }
     }
 
@@ -321,6 +331,29 @@ final class AppModel {
         } else if selectedDevice?.id != selectedDeviceID {
             selectedDevice = nil
         }
+    }
+
+    // MARK: Hint
+
+    /// True if everything is chosen and only the main button is left to press.
+    var isReady: Bool {
+        guard isSelectedDeviceConnected, !isRouteActive else { return false }
+        return mode == .point ? Spot(parsing: coordText) != nil : waypoints.count >= 2 && !isCalculatingRoute
+    }
+
+    /// The next step, as long as there is no message to show.
+    private var hint: String {
+        if !isSelectedDeviceConnected { return String(localized: "Choose a device and a location.") }
+        if mode == .point {
+            return isReady ? String(localized: "Ready. Press “Set Location”.") : String(localized: "Choose a location.")
+        }
+        if waypoints.count < 2 { return String(localized: "Add at least two waypoints.") }
+        return isReady ? String(localized: "Ready. Press “Start Route”.") : String(localized: "Calculating route…")
+    }
+
+    /// An older message no longer fits once the user has chosen something else.
+    private func clearStatus() {
+        if !isRouteActive { status = "" }
     }
 
     // MARK: Choosing a place

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The glass pill at the bottom of the map with the current status message.
+/// The glass pill at the bottom of the map with the current status message or the next step.
 struct StatusPill: View {
     let model: AppModel
 
@@ -9,8 +9,8 @@ struct StatusPill: View {
             Circle()
                 .fill(color)
                 .frame(width: 9, height: 9)
-                .animation(.calm, value: model.isSimulating)
-            Text(model.status)
+                .animation(.calm, value: color)
+            Text(model.statusText)
                 .font(.callout)
                 .lineLimit(2)
                 .monospacedDigit()
@@ -22,11 +22,12 @@ struct StatusPill: View {
         .glassEffect(.regular, in: .capsule)
         .padding(.bottom, 20)
         .padding(.leading, Layout.mapInset)
-        .animation(.calm, value: model.status)
+        .animation(.calm, value: model.statusText)
     }
 
     private var color: Color {
         if model.isPaused { return .orange }
+        if model.isReady, !model.isSimulating { return .green }
         return model.isSimulating ? Color.brand : Color.secondary.opacity(0.5)
     }
 }
