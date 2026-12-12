@@ -2,7 +2,17 @@ import SwiftUI
 
 extension EnvironmentValues {
     /// Plays a sound; for views that do not know the model. Silent unless a window provides it.
-    @Entry var playSound: @MainActor (SoundEffect) -> Void = { _ in }
+    @Entry var playSound = PlaySound()
+}
+
+/// Not a closure: closures cannot be compared, so every redraw of the window (once a second
+/// during a route) would also redraw all views that play sounds.
+struct PlaySound: Equatable {
+    weak var model: AppModel?
+
+    func callAsFunction(_ effect: SoundEffect) { model?.play(effect) }
+
+    nonisolated static func == (a: PlaySound, b: PlaySound) -> Bool { a.model === b.model }
 }
 
 // MARK: Colors

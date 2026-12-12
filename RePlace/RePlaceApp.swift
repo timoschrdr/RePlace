@@ -11,6 +11,8 @@ struct RePlaceApp: App {
             ContentView(model: model)
                 .frame(minWidth: 860, minHeight: 600)
                 .onAppear { AppDelegate.model = model }
+                .background(ScreenFillAttachment())
+                .windowFullScreenBehavior(.disabled)
         }
         .commands {
             CommandGroup(replacing: .appInfo) {
@@ -21,6 +23,10 @@ struct RePlaceApp: App {
                 Button("Undo Last Waypoint") { model.undoWaypoints() }
                     .keyboardShortcut("z", modifiers: [.command, .option])
                     .disabled(!model.canUndoWaypoints)
+            }
+            CommandGroup(after: .toolbar) {
+                Button(ScreenFill.shared.isActive ? "Exit Full Screen" : "Enter Full Screen") { ScreenFill.shared.toggle() }
+                    .keyboardShortcut("f", modifiers: [.command, .control])
             }
             CommandMenu("Simulation") {
                 Button(model.primaryAction.title) { model.performPrimaryAction() }
@@ -49,7 +55,7 @@ struct RePlaceApp: App {
 
         Settings {
             SettingsView()
-                .environment(\.playSound) { model.play($0) }
+                .environment(\.playSound, PlaySound(model: model))
         }
     }
 }

@@ -44,7 +44,7 @@ struct ContentView: View {
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .navigationTitle("RePlace.")
         .tint(.brand)
-        .environment(\.playSound) { model.play($0) }
+        .environment(\.playSound, PlaySound(model: model))
         .task {
             // The unit tests run inside the app; they must not ask for the location of the Mac.
             guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }

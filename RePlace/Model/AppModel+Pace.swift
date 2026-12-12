@@ -8,10 +8,10 @@ extension AppModel {
     static let motorwaySpeeds = [100.0, 110, 120, 130]
 
     /// The highest speed the slider offers.
-    var speedLimitKmh: Double { followRoads && motorwayTempo ? Self.maxRoadKmh : SpeedScale.maximum }
+    var speedLimitKmh: Double { followRoads && motorwayTempo && motorways != .avoid ? Self.maxRoadKmh : SpeedScale.maximum }
 
     /// True if motorways have their own speed on the current route.
-    var usesMotorwaySpeed: Bool { motorwayTempo && followRoads && isDriving }
+    var usesMotorwaySpeed: Bool { motorwayTempo && motorways != .avoid && followRoads && isDriving }
 
     var pace: RoutePace {
         RoutePace(speedKmh: speedKmh, motorwayKmh: usesMotorwaySpeed ? motorwayKmh : nil, natural: naturalPace, seed: paceSeed)

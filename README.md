@@ -41,13 +41,17 @@ Open `RePlace.xcodeproj` in Xcode, choose **My Mac** and press ⌘R. It is signe
 
 **Route:** switch to **Route** and click the map (or pick a place) to add waypoints. Drag a pin to move it, undo with ⌥⌘Z. Choose a speed, then **Start Route**. The iPhone moves along the route and stops at the last waypoint. **Pause** and **Continue** work at any time, even with a different speed. The map moves along until you move it yourself; the location button lets it follow again. The sidebar shows the estimated end time, which becomes the real arrival time. Routes can be saved, **imported and exported as GPX** (menu *Simulation*, or drop a `.gpx` file on the window). The route and its pins only show in route mode. Your waypoints and settings are remembered.
 
-**Options** (folded away by default): **Follow roads** routes the whole trip from first to last waypoint with Apple Maps, so longer drives use the motorway, and waypoints only count where the route would otherwise miss them. **Prefer motorways** (from 20 km/h) takes a motorway route when one exists, even if a route through town is a little faster. A route can only join a motorway at its ramps, so for short trips click near an on-ramp and an exit. With **Follow roads** off, the path is a straight line through your clicks.
+**Options** (folded away by default): **Follow roads** routes the whole trip from first to last waypoint with Apple Maps, so longer drives use the motorway, and waypoints only count where the route would otherwise miss them. **Motorways** (from 20 km/h) can be preferred, which takes a motorway route when one exists, even if a route through town is a little faster; or avoided. Avoiding is a request to Apple Maps, so a motorway may still be used when there is no reasonable other way. A route can only join a motorway at its ramps, so for short trips click near an on-ramp and an exit. With **Follow roads** off, the path is a straight line through your clicks.
 
 **Motorway speed** sets a separate speed for motorways (100 to 130 km/h); on all other roads the limit is then 70 km/h. Motorways are recognized from the directions of Apple Maps, without extra requests. This works well where they have numbers such as A43 or M25. Motorways that only have a name may count as normal roads.
 
+**Speed and direction:** during a route apps on the iPhone also see the current speed and the direction of travel, not only the position. A single location has no speed.
+
 **Natural pace** varies the speed and stops briefly now and then, for example at crossings, but never on recognized motorways. The speed you set is the maximum. Apple Maps does not say where traffic lights are, so the stops are random. The estimated end time includes them.
 
-**Shortcuts:** ⌘↩ main button, ⌘R reset, ⌥⌘Z undo, ⌘O import GPX, ⌘E export. The buttons on the map switch between map and satellite, show the current location, mute the sounds, show the whole route and (bottom right) zoom. **Settings** (⌘,) lets you pick another app icon for the Dock and show the current simulated speed on the map.
+**GPS inaccuracy** shifts the position by a few meters during a route, also while it stands still, like a real receiver. The end point and single locations stay exact.
+
+**Shortcuts:** ⌘↩ main button, ⌘R reset, ⌥⌘Z undo, ⌘O import GPX, ⌘E export, ⌃⌘F full screen. The buttons on the map switch between map and satellite, show the current location, mute the sounds, show the whole route and (bottom right) zoom. **Settings** (⌘,) lets you pick another app icon for the Dock and show the current simulated speed on the map.
 
 ## Tests
 

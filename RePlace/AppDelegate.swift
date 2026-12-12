@@ -19,8 +19,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// If the user asked for it, the simulation is ended before the app quits, so the iPhone does not
     /// keep a fake location without anything to end it.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard UserDefaults.standard.bool(forKey: Self.resetOnQuitKey),
-              let model = Self.model, model.isSimulating, model.isSelectedDeviceConnected else { return .terminateNow }
+        guard let model = Self.model, model.isSimulating, model.isSelectedDeviceConnected else { return .terminateNow }
+        guard UserDefaults.standard.bool(forKey: Self.resetOnQuitKey) else {
+            guard model.isMoving else { return .terminateNow }
+            // The position stays, but the iPhone must not keep reporting the speed of the route.
+            // A stalled connection does not hold up quitting for long.
+            var hasReplied = false
+            func quit() {
+                guard !hasReplied else { return }
+                hasReplied = true
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            Task { @MainActor in
+                await model.pauseRoute()
+                await model.standStill()
+                quit()
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3))
+                quit()
+            }
+            return .terminateLater
+        }
         Task { @MainActor in
             await model.reset()
             sender.reply(toApplicationShouldTerminate: true)

@@ -101,6 +101,29 @@ extension AppModel {
         await routeTask?.value
         routeTask = nil
         isMoving = false
+        await standStillTask?.value
+    }
+
+    /// Ends the movement on the device after a pause; otherwise apps would still see the last speed.
+    func standStill() async {
+        guard isPaused, standStillTask == nil, let device = simulatedDeviceID, let spot = simulatedSpot else { return }
+        let task = Task { _ = await send(.standing(at: spot), to: device) }
+        standStillTask = task
+        await task.value
+        standStillTask = nil
+    }
+
+    /// Sends a step with its speed, or only the position if the device does not accept a speed.
+    private func send(_ movement: Movement, to device: String) async -> DeviceCtl.Result {
+        if acceptsSpeed[device] != false {
+            let result = await sendMovement(device, movement)
+            if result.ok { acceptsSpeed[device] = true }
+            // Other errors (locked, no connection) have nothing to do with the kind of command.
+            guard !result.ok, acceptsSpeed[device] == nil, DeviceError.kind(for: result.output) == .other else { return result }
+        }
+        let result = await sendPosition(device, movement.spot)
+        if result.ok { acceptsSpeed[device] = false }
+        return result
     }
 
     /// Keeps the Mac from going to sleep while a route runs; a sleeping Mac would stop it.
@@ -127,6 +150,7 @@ extension AppModel {
         }
         refreshTask?.cancel()
         paceTask?.cancel()
+        await standStillTask?.value  // so it does not arrive after the first step
         if !resuming {
             progress = 0
             travelled = 0
@@ -167,7 +191,12 @@ extension AppModel {
         let offset = resuming ? 1 : 0  // after a pause the first stop is one tick away
         var index = 0
         var interruptedAt: ContinuousClock.Instant?
+        // Like a real receiver, the noise goes on while the device stands still. The last point is exact.
+        var noise = gpsNoise ? GPSNoise() : nil
+        var noiseTime = clock.now
+        var lastMovement: Movement?
 
+        if resuming { try? await clock.sleep(until: started + .seconds(Self.tick)) }
         while index < stops.count {
             if Task.isCancelled {
                 isPaused = movingPosition != nil
@@ -182,10 +211,23 @@ extension AppModel {
             index = min(max(index, due), stops.count - 1)
             let stop = stops[index]
 
+            let speed = varies ? stop.speed : speedKmh / 3.6
+            var movement = Movement.standing(at: stop.spot)
+            if index < stops.count - 1 {
+                var spot = stop.spot, next = stops[index + 1].spot
+                if noise != nil {
+                    let now = clock.now
+                    spot = noise?.shift(spot, after: noiseTime.duration(to: now) / .seconds(1)) ?? spot
+                    next = noise?.shift(next, after: 0) ?? next  // the same error, so the direction stays right
+                    noiseTime = now
+                }
+                movement = Movement(spot: spot, next: speed > 0 && stops[index + 1].spot != stop.spot ? next : nil, speed: speed)
+            }
+
             // While the device stands still it keeps its position, so there is nothing to send.
-            let result = stop.spot == movingPosition
+            let result = movement == lastMovement
                 ? DeviceCtl.Result(ok: true, output: "")
-                : await sendPosition(device, stop.spot)
+                : await send(movement, to: device)
             if !result.ok, !Task.isCancelled, movingPosition != nil, DeviceError.mayRecover(result.output) {
                 // The connection dropped. Keep trying; the clock goes on, so the device then
                 // jumps to where it should be.
@@ -215,8 +257,9 @@ extension AppModel {
             isSimulating = true
             if simulatedDeviceID != device { noteSimulating(on: device) }
             movingPosition = stop.spot
-            movingSpeedKmh = varies ? stop.speed * 3.6 : speedKmh
-            simulatedSpot = stop.spot
+            movingSpeedKmh = speed * 3.6
+            lastMovement = movement
+            simulatedSpot = movement.spot
             travelled = base + stop.distance
             progress = total > 0 ? min(travelled / total, 1) : 1
             if varies { paceRemaining = Double(stops.count - 1 - index) * Self.tick }

@@ -18,14 +18,20 @@ struct RouteSection: View {
                 VStack(alignment: .leading, spacing: 14) {
                     SwitchRow("Follow roads", isOn: $model.followRoads)
                     if model.followRoads, model.isDriving {
-                        SwitchRow("Prefer motorways", isOn: $model.preferMotorways)
+                        motorwayChoice
                             .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
-                        motorwayTempo
-                            .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+                        if model.motorways != .avoid {
+                            motorwayTempo
+                                .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+                        }
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         SwitchRow("Natural pace", isOn: $model.naturalPace)
                         caption("Varies the speed and stops briefly now and then, for example at crossings. The speed you set is the maximum.")
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        SwitchRow("GPS inaccuracy", isOn: $model.gpsNoise)
+                        caption("Shifts the position by a few meters during a route, like a real GPS receiver. The end point stays exact.")
                     }
                 }
                 .disabled(model.isRouteActive)
@@ -33,9 +39,32 @@ struct RouteSection: View {
                 .animation(.calm, value: model.followRoads)
                 .animation(.calm, value: model.isDriving)
                 .animation(.calm, value: model.motorwayTempo)
+                .animation(.calm, value: model.motorways)
             }
         }
         .animation(.calm, value: model.waypoints.count >= 2)
+    }
+
+    private var motorwayChoice: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Motorways")
+            HStack(spacing: 6) {
+                ForEach(MotorwayPreference.allCases, id: \.self) { choice in
+                    Button {
+                        model.play(.pick)
+                        withAnimation(.calm) { model.motorways = choice }
+                    } label: {
+                        Text(choice.title)
+                            .minimumScaleFactor(0.8)
+                            .padding(.horizontal, 6)
+                    }
+                    .buttonStyle(ChipButtonStyle(isSelected: model.motorways == choice))
+                    .accessibilityAddTraits(model.motorways == choice ? .isSelected : [])
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Motorways")
     }
 
     /// The switch for a separate motorway speed and, when it is on, the speeds to choose from.
@@ -139,6 +168,16 @@ struct RouteSection: View {
     }
 }
 
+private extension MotorwayPreference {
+    var title: LocalizedStringKey {
+        switch self {
+        case .prefer: "Prefer"
+        case .fastest: "Fastest"
+        case .avoid: "Avoid"
+        }
+    }
+}
+
 /// The speed slider, its value and presets for walking, cycling, driving and the motorway.
 private struct SpeedCard: View {
     @Bindable var model: AppModel
@@ -226,7 +265,7 @@ private struct SummaryCard: View {
                 }
             }
 
-            if model.isRouteActive, let position = model.movingPosition {
+            if model.isRouteActive, model.movingPosition != nil, let position = model.simulatedSpot {
                 ValueRow("Position", position.text)
             }
             if model.isPaused {

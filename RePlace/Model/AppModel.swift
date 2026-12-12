@@ -61,9 +61,11 @@ final class AppModel {
             saveSession()
         }
     }
-    /// Take a motorway alternative over a faster route through town (driving speeds only).
-    var preferMotorways = true {
+    /// Whether motorways are preferred or avoided (driving speeds only).
+    var motorways = MotorwayPreference.prefer {
         didSet {
+            guard motorways != oldValue else { return }
+            limitSpeed()
             scheduleRouteRefresh()
             saveSession()
         }
@@ -99,6 +101,10 @@ final class AppModel {
             saveSession()
             schedulePaceEstimate()
         }
+    }
+    /// Send positions that are a few meters off, like those of a real receiver.
+    var gpsNoise = false {
+        didSet { saveSession() }
     }
     /// The path the device will follow: road geometry or straight lines between waypoints.
     private(set) var routePath: [Spot] = [] {
@@ -179,12 +185,21 @@ final class AppModel {
     let notifier: Notifier
     let sounds: SoundPlayer
     let locator: Locator
-    /// Sends one position of a route to a device. A closure, so that tests need no device.
+    /// Sends one step of a route to a device, with speed and direction. A closure, so that tests
+    /// need no device.
+    var sendMovement: (_ device: String, _ movement: Movement) async -> DeviceCtl.Result = { device, movement in
+        await DeviceCtl.retrying { await DeviceCtl.move(device: device, movement) }
+    }
+    /// The same with only the position, for devices that refuse the other one.
     var sendPosition: (_ device: String, _ spot: Spot) async -> DeviceCtl.Result = { device, spot in
         await DeviceCtl.retrying {
             await DeviceCtl.setLocation(device: device, latitude: spot.latitude, longitude: spot.longitude)
         }
     }
+    /// Whether a device accepts a speed; unknown until the first step was sent to it.
+    var acceptsSpeed: [String: Bool] = [:]
+    /// Tells the device after a pause that it stands still.
+    var standStillTask: Task<Void, Never>?
     /// The device the simulation was sent to, and the watch that decides about alerts for it.
     var simulatedDeviceID: String?
     var connectionWatch = ConnectionWatch()
@@ -215,12 +230,15 @@ final class AppModel {
         var mode: TargetMode
         var speedKmh: Double
         var followRoads: Bool
-        var preferMotorways: Bool
+        var preferMotorways: Bool  // what older versions read
         var waypoints: [Spot]
         // Optional: missing in sessions saved before version 1.4.5.
         var naturalPace: Bool?
         var motorwayTempo: Bool?
         var motorwayKmh: Double?
+        // Missing before version 1.4.6.
+        var motorways: MotorwayPreference?
+        var gpsNoise: Bool?
     }
 
     init(defaults: UserDefaults = .standard, notifier: Notifier = .system, sounds: SoundPlayer = .system,
@@ -248,7 +266,8 @@ final class AppModel {
             mode = session.mode
             speedKmh = min(max(session.speedKmh, SpeedScale.minimum), SpeedScale.maximum)
             followRoads = session.followRoads
-            preferMotorways = session.preferMotorways
+            motorways = session.motorways ?? (session.preferMotorways ? .prefer : .fastest)
+            gpsNoise = session.gpsNoise ?? false
             waypoints = session.waypoints
             naturalPace = session.naturalPace ?? false
             motorwayTempo = session.motorwayTempo ?? false
@@ -271,8 +290,9 @@ final class AppModel {
 
     private func saveSession() {
         let session = Session(mode: mode, speedKmh: speedKmh, followRoads: followRoads,
-                              preferMotorways: preferMotorways, waypoints: waypoints,
-                              naturalPace: naturalPace, motorwayTempo: motorwayTempo, motorwayKmh: motorwayKmh)
+                              preferMotorways: motorways == .prefer, waypoints: waypoints,
+                              naturalPace: naturalPace, motorwayTempo: motorwayTempo, motorwayKmh: motorwayKmh,
+                              motorways: motorways, gpsNoise: gpsNoise)
         if let data = try? JSONEncoder().encode(session) { defaults.set(data, forKey: Key.session) }
     }
 
@@ -487,7 +507,10 @@ final class AppModel {
             startRoute()
         case .pause:
             play(.close)  // here, because Set Location and Reset also pause on their way
-            Task { await pauseRoute() }
+            Task {
+                await pauseRoute()
+                await standStill()
+            }
         }
     }
 
@@ -537,6 +560,6 @@ final class AppModel {
 
     /// The route along roads, or nil if Apple Maps could not provide it.
     func plannedRoute() async -> PlannedRoute? {
-        await RoutePlanner.route(through: waypoints, driving: isDriving, preferMotorways: preferMotorways)
+        await RoutePlanner.route(through: waypoints, driving: isDriving, motorways: motorways)
     }
 }

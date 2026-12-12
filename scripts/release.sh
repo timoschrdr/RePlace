@@ -33,5 +33,7 @@ ZIP="release/RePlace-$VERSION-macOS.zip"
 rm -f "$ZIP"
 ditto -c -k --keepParent "$APP" "$ZIP"
 (cd release && shasum -a 256 "${ZIP:t}" > "${ZIP:t}.sha256")
-echo "Ready: $ZIP"
 codesign -d -r- "$APP" 2>&1 | grep designated
+rm -rf "$BUILD"  # a few hundred MB of intermediate files; the ZIP holds the finished app
+rmdir build 2>/dev/null || true
+echo "Ready: $ZIP"

@@ -53,6 +53,25 @@ nonisolated struct Device: Identifiable, Hashable {
     }
 }
 
+/// One step of a route: where the device is, where it is heading and how fast.
+nonisolated struct Movement: Equatable {
+    var spot: Spot
+    /// The next position, which gives the direction; nil while the device stands still.
+    var next: Spot?
+    /// Meters per second.
+    var speed: Double
+
+    /// A movement without a speed or a direction is standing still.
+    init(spot: Spot, next: Spot?, speed: Double) {
+        let moves = speed > 0 && next != nil && next != spot
+        self.spot = spot
+        self.next = moves ? next : nil
+        self.speed = moves ? speed : 0
+    }
+
+    static func standing(at spot: Spot) -> Movement { Movement(spot: spot, next: nil, speed: 0) }
+}
+
 /// A thin wrapper around `xcrun devicectl`, the command line tool that ships with Xcode.
 enum DeviceCtl {
     struct Result {
@@ -136,6 +155,25 @@ enum DeviceCtl {
             "--latitude", String(latitude),
             "--longitude", String(longitude),
         ])
+    }
+
+    /// Sets a position together with the speed and the direction that apps on the device see; a
+    /// plain `coordinate` leaves both unknown. The command is meant for whole routes. Here it gets
+    /// only the way to the next position, because the next step replaces it.
+    nonisolated static func move(device: String, _ movement: Movement) async -> Result {
+        await run(["device", "simulate", "location", "route", "--device", device] + routeArguments(for: movement))
+    }
+
+    /// Standing still must be a single point: with two points and speed 0 the device would report
+    /// thousands of meters per second.
+    nonisolated static func routeArguments(for movement: Movement) -> [String] {
+        func text(_ spot: Spot) -> String {
+            String(format: "%.7f,%.7f", locale: Locale(identifier: "en_US_POSIX"), spot.latitude, spot.longitude)
+        }
+        // Longer than a step takes, so the device does not go ahead of the schedule by itself.
+        return ["--mode", "interval", "--interval", "2", "--speed",
+                String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), movement.speed),
+                "--waypoints=" + text(movement.spot)] + (movement.next.map { [text($0)] } ?? [])
     }
 
     nonisolated static func clearLocation(device: String) async -> Result {

@@ -197,13 +197,14 @@ struct AppModelTests {
         let first = makeModel()
         first.mode = .route
         first.speedKmh = 70
-        first.preferMotorways = false
+        first.motorways = .avoid
+        first.gpsNoise = true
         first.addWaypoint(a); first.addWaypoint(b)
         first.saveRoute()
         first.addFavorite()                                     // no spot: nothing happens, still fine
 
         let second = AppModel(defaults: defaults)
-        #expect(second.mode == .route && second.speedKmh == 70 && !second.preferMotorways)
+        #expect(second.mode == .route && second.speedKmh == 70 && second.motorways == .avoid && second.gpsNoise)
         #expect(second.waypoints == [a, b])
         #expect(!second.followRoads)
         #expect(second.savedRoutes.count == 1)
@@ -216,6 +217,11 @@ struct AppModelTests {
         model.speedKmh = 120
         model.motorwayTempo = true
         #expect(model.speedKmh == 70 && model.speedLimitKmh == 70 && model.usesMotorwaySpeed)
+        model.motorways = .avoid                                // then there is no motorway to set a speed for
+        #expect(!model.usesMotorwaySpeed && model.speedLimitKmh == SpeedScale.maximum)
+        model.speedKmh = 120
+        model.motorways = .fastest
+        #expect(model.speedKmh == 70 && model.usesMotorwaySpeed)
         model.speedKmh = 5                                      // on foot there is no motorway
         #expect(!model.usesMotorwaySpeed && model.pace.isConstant)
         model.followRoads = false                               // without roads there is nothing to limit
@@ -240,6 +246,7 @@ struct AppModelTests {
         defaults.set(Data(#"{"mode":"route","speedKmh":50,"followRoads":false,"preferMotorways":true,"waypoints":\#(spots)}"#.utf8), forKey: "session")
         let model = AppModel(defaults: defaults, notifier: .silent, sounds: .silent, locator: .silent)
         #expect(model.waypoints.count == 2 && model.speedKmh == 50 && !model.naturalPace && !model.motorwayTempo)
+        #expect(model.motorways == .prefer && !model.gpsNoise)
         model.load(try #require(model.savedRoutes.first))
         #expect(model.speedKmh == 120)
     }
@@ -266,12 +273,13 @@ struct AppModelTests {
         model.addWaypoint(Spot(latitude: 51, longitude: 7))
         model.addWaypoint(Spot(latitude: 51 + 65 / 111_250, longitude: 7))
         model.selectedDeviceID = "phone"
-        model.sendPosition = { _, spot in
+        model.sendMovement = { _, movement in
             calls += 1
             let result = send(calls)
-            if result.ok { sent.append(spot) }
+            if result.ok { sent.append(movement.spot) }
             return result
         }
+        model.sendPosition = { _, _ in DeviceCtl.Result(ok: false, output: "some unknown error") }
         return (model, { sent })
     }
 
@@ -286,6 +294,59 @@ struct AppModelTests {
         let gaps = zip(sent(), sent().dropFirst()).map { RouteMath.distance($0, $1) }
         #expect((gaps.max() ?? 0) > 25)                         // the jump after three lost seconds
         #expect(sent().count <= 6)                              // of 8 positions: skipped, not sent late
+    }
+
+    @Test func appsSeeTheSpeedAndAPauseEndsIt() async throws {
+        let (model, _) = routeModel { _ in DeviceCtl.Result(ok: true, output: "") }
+        var sent: [Movement] = []
+        model.sendMovement = { _, movement in
+            sent.append(movement)
+            return DeviceCtl.Result(ok: true, output: "")
+        }
+        model.startRoute()
+        while sent.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        let first = try #require(sent.first)
+        #expect(abs(first.speed - 10) < 0.01 && (first.next?.latitude ?? 0) > first.spot.latitude)
+        await model.pauseRoute()
+        await model.standStill()
+        let paused = try #require(model.simulatedSpot), end = try #require(model.waypoints.last)
+        #expect(model.isPaused && sent.last == .standing(at: paused))
+        model.startRoute()
+        await model.routeTask?.value
+        #expect(sent.last == .standing(at: end))
+    }
+
+    @Test func aDeviceThatRefusesASpeedStillGetsThePositions() async {
+        let (model, _) = routeModel { _ in DeviceCtl.Result(ok: true, output: "") }
+        var tries = 0, spots: [Spot] = []
+        model.sendMovement = { _, _ in
+            tries += 1
+            return DeviceCtl.Result(ok: false, output: "not supported")
+        }
+        model.sendPosition = { _, spot in
+            spots.append(spot)
+            return DeviceCtl.Result(ok: true, output: "")
+        }
+        model.startRoute()
+        await model.routeTask?.value
+        #expect(tries == 1 && spots.count > 1 && spots.last == model.waypoints.last)
+    }
+
+    @Test func standingStillIsSentAsASinglePoint() {
+        let a = Spot(latitude: -33.9, longitude: 0.00001), b = Spot(latitude: -33.8, longitude: 7)
+        #expect(DeviceCtl.routeArguments(for: Movement(spot: a, next: b, speed: 0)).suffix(3) == ["--speed", "0.00", "--waypoints=-33.9000000,0.0000100"])
+        #expect(DeviceCtl.routeArguments(for: Movement(spot: a, next: a, speed: 5)).last == "--waypoints=-33.9000000,0.0000100")
+        #expect(DeviceCtl.routeArguments(for: Movement(spot: a, next: b, speed: 12.5)).suffix(3) == ["12.50", "--waypoints=-33.9000000,0.0000100", "-33.8000000,7.0000000"])
+    }
+
+    @Test func gpsInaccuracyShiftsTheRouteButNotItsEnd() async {
+        let (model, sent) = routeModel { _ in DeviceCtl.Result(ok: true, output: "") }
+        model.gpsNoise = true
+        model.startRoute()
+        await model.routeTask?.value
+        let errors = sent().map { RouteMath.distance(from: $0, to: model.routePath) }
+        #expect((errors.max() ?? 0) > 0.01 && (errors.max() ?? 0) <= GPSNoise.maxError + 0.1)
+        #expect(sent().last == model.waypoints.last && model.simulatedSpot == model.waypoints.last)
     }
 
     @Test func aRouteThatCannotBeginReportsTheErrorAtOnce() async {

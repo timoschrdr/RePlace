@@ -19,6 +19,14 @@ struct SavedRoute: Identifiable, Codable, Equatable {
     var motorwayKmh: Double?
 }
 
+/// How a route for a car treats motorways.
+enum MotorwayPreference: String, Codable, CaseIterable {
+    /// Take one if Apple Maps offers it, even if a route through town is a little faster.
+    case prefer
+    case fastest
+    case avoid
+}
+
 /// Whether a click on the map sets a single location or adds a waypoint to a route.
 enum TargetMode: String, Codable, Hashable {
     case point

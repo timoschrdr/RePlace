@@ -22,6 +22,16 @@
         }
       }
     },
+    "Avoid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vermeiden"
+          }
+        }
+      }
+    },
     "Check for Updates": {
       "extractionState": "manual",
       "localizations": {
@@ -39,6 +49,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle ein Gerät und einen Ort."
+          }
+        }
+      }
+    },
+    "Enter Full Screen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollbildmodus"
+          }
+        }
+      }
+    },
+    "Exit Full Screen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollbildmodus aus"
+          }
+        }
+      }
+    },
+    "Fastest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellste"
+          }
+        }
+      }
+    },
+    "GPS inaccuracy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPS-Ungenauigkeit"
+          }
+        }
+      }
+    },
+    "Motorways": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobahnen"
           }
         }
       }
@@ -104,6 +164,16 @@
         }
       }
     },
+    "Prefer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bevorzugen"
+          }
+        }
+      }
+    },
     "Real location": {
       "localizations": {
         "de": {
@@ -140,6 +210,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Standort festgelegt: %@"
+          }
+        }
+      }
+    },
+    "Shifts the position by a few meters during a route, like a real GPS receiver. The end point stays exact.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschiebt die Position während einer Route um wenige Meter, wie bei einem echten GPS-Empfänger. Der Zielpunkt bleibt genau."
           }
         }
       }
@@ -690,16 +770,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pausiert. Die Endzeit gilt, wenn du die Route jetzt fortsetzt."
-          }
-        }
-      }
-    },
-    "Prefer motorways": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autobahn bevorzugen"
           }
         }
       }

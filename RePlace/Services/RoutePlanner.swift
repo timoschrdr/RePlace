@@ -34,12 +34,12 @@ enum RoutePlanner {
 
     /// - Parameters:
     ///   - driving: Route for a car instead of for a pedestrian.
-    ///   - preferMotorways: When driving, take a motorway alternative if Apple Maps offers one,
-    ///     even if a route through town is a little faster.
+    ///   - motorways: When driving, whether to prefer or avoid motorways. Avoiding is a wish:
+    ///     without another way Apple Maps may still use one.
     /// - Returns: `nil` if Apple Maps could not provide a route.
-    static func route(through waypoints: [Spot], driving: Bool, preferMotorways: Bool) async -> PlannedRoute? {
+    static func route(through waypoints: [Spot], driving: Bool, motorways: MotorwayPreference) async -> PlannedRoute? {
         guard waypoints.count >= 2 else { return PlannedRoute(path: waypoints, roads: []) }
-        let options = Options(driving: driving, preferMotorways: driving && preferMotorways)
+        let options = Options(driving: driving, motorways: driving ? motorways : .fastest)
         guard var planned = await plan(waypoints[...], options: options, depth: 0) else { return nil }
         let kept = RouteMath.indicesWithoutSpikes(in: planned.path)
         planned.path = kept.map { planned.path[$0] }
@@ -102,7 +102,7 @@ enum RoutePlanner {
 
     private struct Options {
         var driving: Bool
-        var preferMotorways: Bool
+        var motorways: MotorwayPreference
     }
 
     private static func plan(_ points: ArraySlice<Spot>, options: Options, depth: Int) async -> PlannedRoute? {
@@ -117,7 +117,7 @@ enum RoutePlanner {
         }
 
         // The intermediate waypoint that the direct route misses by the most.
-        let tolerance = options.preferMotorways && direct.roads.contains(where: isMotorway) ? motorwayViaTolerance : viaTolerance
+        let tolerance = options.motorways == .prefer && direct.roads.contains(where: isMotorway) ? motorwayViaTolerance : viaTolerance
         let missed = points.dropFirst().dropLast().enumerated()
             .map { (offset: $0.offset, miss: RouteMath.distance(from: $0.element, to: direct.path)) }
             .filter { $0.miss > tolerance }
@@ -139,6 +139,7 @@ enum RoutePlanner {
         request.destination = MKMapItem(location: to.location, address: nil)
         request.transportType = options.driving ? .automobile : .walking
         request.requestsAlternateRoutes = options.driving
+        request.highwayPreference = options.motorways == .avoid ? .avoid : .any
 
         var routes: [MKRoute] = []
         for attempt in 0..<3 {
@@ -148,7 +149,7 @@ enum RoutePlanner {
             }
             try? await Task.sleep(for: .milliseconds(600 * (attempt + 1)))  // Apple Maps rate limits bursts
         }
-        guard let chosen = choose(from: routes, preferMotorways: options.preferMotorways) else { return nil }
+        guard let chosen = choose(from: routes, motorways: options.motorways) else { return nil }
 
         let polyline = chosen.polyline
         var coordinates = [CLLocationCoordinate2D](repeating: CLLocationCoordinate2D(), count: polyline.pointCount)
@@ -163,10 +164,13 @@ enum RoutePlanner {
     }
 
     /// The fastest route, or the fastest motorway route if motorways are preferred and one is
-    /// not much slower.
-    private static func choose(from routes: [MKRoute], preferMotorways: Bool) -> MKRoute? {
+    /// not much slower. If they are avoided, routes named after a motorway are the last choice.
+    private static func choose(from routes: [MKRoute], motorways: MotorwayPreference) -> MKRoute? {
         guard let fastest = routes.min(by: { $0.expectedTravelTime < $1.expectedTravelTime }) else { return nil }
-        guard preferMotorways, !isMotorway(fastest.name),
+        if motorways == .avoid {
+            return routes.filter { !isMotorway($0.name) }.min { $0.expectedTravelTime < $1.expectedTravelTime } ?? fastest
+        }
+        guard motorways == .prefer, !isMotorway(fastest.name),
               let motorway = routes.filter({ isMotorway($0.name) }).min(by: { $0.expectedTravelTime < $1.expectedTravelTime }),
               motorway.expectedTravelTime <= fastest.expectedTravelTime * motorwayTimeFactor
         else { return fastest }
