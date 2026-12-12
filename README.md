@@ -11,8 +11,16 @@ A small macOS app that sets a simulated GPS location, or a moving route, on your
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.jpg">
-    <img src="docs/screenshot-light.jpg" width="720" alt="RePlace. in route mode: a floating sidebar with device, mode switch, waypoints, speed, route summary with start and end time, options and favorites next to a map of Berlin with a red route and the map buttons">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-point-dark.jpg">
+    <img src="docs/screenshot-point-light.jpg" width="32%" alt="Point mode: the Golden Gate Bridge is set as the simulated location, with coordinates and favorites in the floating sidebar">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-route-dark.jpg">
+    <img src="docs/screenshot-route-light.jpg" width="32%" alt="Route mode: a planned route through Berlin with three waypoints, speed, length, start and estimated end time">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-running-dark.jpg">
+    <img src="docs/screenshot-running-light.jpg" width="32%" alt="A running route: the map follows the simulated location and shows the current speed and the progress">
   </picture>
 </p>
 
