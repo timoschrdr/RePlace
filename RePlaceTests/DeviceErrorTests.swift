@@ -4,10 +4,11 @@ import Testing
 @MainActor
 struct DeviceErrorTests {
     @Test func recognisesTheCommonCauses() {
-        #expect(DeviceError.message(for: "Developer Mode is disabled on the device").contains("Developer Mode"))
-        #expect(DeviceError.message(for: "The device is locked.").contains("locked"))
-        #expect(DeviceError.message(for: "A connection to a remote process could not be established. target = remoteService").contains("connection"))
-        #expect(DeviceError.message(for: "The operation timed out").contains("respond"))
+        // The kind and not the message, which depends on the language of the Mac.
+        #expect(DeviceError.kind(for: "Developer Mode is disabled on the device") == .developerMode)
+        #expect(DeviceError.kind(for: "The device is locked.") == .locked)
+        #expect(DeviceError.kind(for: "A connection to a remote process could not be established. target = remoteService") == .connection)
+        #expect(DeviceError.kind(for: "The operation timed out") == .timeout)
     }
 
     @Test func unknownErrorsShowTheLastLine() {

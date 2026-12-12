@@ -22,3 +22,11 @@ xcuserdata/
 # Release packages
 release/
 *.zip
+
+# Signing keys and certificates: never commit these
+*.p12
+*.pfx
+*.pem
+*.key
+*.cer
+*.keychain-db

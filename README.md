@@ -23,7 +23,7 @@ Get the latest build from the [Releases page](https://github.com/timoschrdr/RePl
 ## Requirements
 
 - macOS 27 and Xcode (RePlace. uses Apple's `devicectl`, the tool behind Xcode's "Simulate Location"; no jailbreak, no third-party tools)
-- An iPhone that is connected, unlocked and paired, with **Developer Mode** turned on (Settings → Privacy & Security)
+- An iPhone that is connected (for routes best with a cable, because Wi-Fi can stall), unlocked and paired, with **Developer Mode** turned on (Settings → Privacy & Security)
 
 ## Build
 
@@ -37,17 +37,25 @@ Open `RePlace.xcodeproj` in Xcode, choose **My Mac** and press ⌘R. It is signe
 
 **Favorites:** the plus button saves the current location and lets you name it right away; rename it later with the pencil that appears on hover, or by right-clicking.
 
-**Sounds:** soft synth chords confirm when a location is set, reset or a route arrives, and the buttons, switches and zoom answer with quiet wooden taps. Mute them with the speaker button on the map or in **Settings**.
+**Sounds:** soft synth chords confirm when a location is set, reset or a route arrives, and the buttons, switches and zoom answer with wooden taps. Mute them with the speaker button on the map or in **Settings**.
 
-**Route:** switch to **Route** and click the map (or pick a place) to add waypoints. Drag a pin to move it, undo with ⌥⌘Z. Choose a speed, then **Start Route**. The iPhone moves along the route and stops at the last waypoint. **Pause** and **Continue** work at any time, even with a different speed. The sidebar shows the estimated end time, which becomes the real arrival time. Routes can be saved, **imported and exported as GPX** (menu *Simulation*, or drop a `.gpx` file on the window). The route and its pins only show in route mode. Your waypoints and settings are remembered.
+**Route:** switch to **Route** and click the map (or pick a place) to add waypoints. Drag a pin to move it, undo with ⌥⌘Z. Choose a speed, then **Start Route**. The iPhone moves along the route and stops at the last waypoint. **Pause** and **Continue** work at any time, even with a different speed. The map moves along until you move it yourself; the location button lets it follow again. The sidebar shows the estimated end time, which becomes the real arrival time. Routes can be saved, **imported and exported as GPX** (menu *Simulation*, or drop a `.gpx` file on the window). The route and its pins only show in route mode. Your waypoints and settings are remembered.
 
 **Options** (folded away by default): **Follow roads** routes the whole trip from first to last waypoint with Apple Maps, so longer drives use the motorway, and waypoints only count where the route would otherwise miss them. **Prefer motorways** (from 20 km/h) takes a motorway route when one exists, even if a route through town is a little faster. A route can only join a motorway at its ramps, so for short trips click near an on-ramp and an exit. With **Follow roads** off, the path is a straight line through your clicks.
 
-**Shortcuts:** ⌘↩ main button, ⌘R reset, ⌥⌘Z undo, ⌘O import GPX, ⌘E export. The buttons on the map switch between map and satellite, show the current location, mute the sounds, show the whole route and (bottom right) zoom. **Settings** (⌘,) lets you pick another app icon for the Dock.
+**Motorway speed** sets a separate speed for motorways (100 to 130 km/h); on all other roads the limit is then 70 km/h. Motorways are recognized from the directions of Apple Maps, without extra requests. This works well where they have numbers such as A43 or M25. Motorways that only have a name may count as normal roads.
+
+**Natural pace** varies the speed and stops briefly now and then, for example at crossings, but never on recognized motorways. The speed you set is the maximum. Apple Maps does not say where traffic lights are, so the stops are random. The estimated end time includes them.
+
+**Shortcuts:** ⌘↩ main button, ⌘R reset, ⌥⌘Z undo, ⌘O import GPX, ⌘E export. The buttons on the map switch between map and satellite, show the current location, mute the sounds, show the whole route and (bottom right) zoom. **Settings** (⌘,) lets you pick another app icon for the Dock and show the current simulated speed on the map.
 
 ## Tests
 
-`⌘U` in Xcode runs the unit tests (coordinates, route geometry, speed scale, GPX, error messages and the model; no iPhone or network needed).
+`⌘U` in Xcode runs the unit tests (coordinates, route geometry, speed schedule, speed scale, GPX, error messages and the model; no iPhone or network needed).
+
+## Releases
+
+Run `scripts/create-signing-identity.sh` once, then `scripts/release.sh` for every release; it writes a ZIP file to `release/`. The app is signed with a self-signed certificate that stays the same, so macOS can keep permissions such as the location access after an update. The private key stays in your keychain and must never be committed. Signing this way does not replace notarization.
 
 ## Privacy
 

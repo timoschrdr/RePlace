@@ -15,20 +15,58 @@ struct RouteSection: View {
             }
             SavedRoutesSection(model: model)
             Collapsible("Options") {
-                VStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 14) {
                     SwitchRow("Follow roads", isOn: $model.followRoads)
                     if model.followRoads, model.isDriving {
                         SwitchRow("Prefer motorways", isOn: $model.preferMotorways)
                             .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+                        motorwayTempo
+                            .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        SwitchRow("Natural pace", isOn: $model.naturalPace)
+                        caption("Varies the speed and stops briefly now and then, for example at crossings. The speed you set is the maximum.")
                     }
                 }
                 .disabled(model.isRouteActive)
                 .card()
                 .animation(.calm, value: model.followRoads)
                 .animation(.calm, value: model.isDriving)
+                .animation(.calm, value: model.motorwayTempo)
             }
         }
         .animation(.calm, value: model.waypoints.count >= 2)
+    }
+
+    /// The switch for a separate motorway speed and, when it is on, the speeds to choose from.
+    private var motorwayTempo: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SwitchRow("Motorway speed", isOn: $model.motorwayTempo)
+            caption("Sets a separate speed for motorways. On all other roads the limit is 70 km/h.")
+            if model.motorwayTempo {
+                HStack(spacing: 6) {
+                    ForEach(AppModel.motorwaySpeeds, id: \.self) { kmh in
+                        Button {
+                            model.play(.pick)
+                            withAnimation(.calm) { model.motorwayKmh = kmh }
+                        } label: {
+                            Text(verbatim: "\(Int(kmh))")
+                        }
+                        .buttonStyle(ChipButtonStyle(isSelected: model.motorwayKmh == kmh))
+                        .help("\(Int(kmh)) km/h")
+                        .accessibilityLabel("\(Int(kmh)) km/h")
+                    }
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    private func caption(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
@@ -112,7 +150,7 @@ private struct SpeedCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Speed")
+                Text(model.usesMotorwaySpeed ? "Speed off motorways" : "Speed")
                     .foregroundStyle(.secondary)
                 Spacer()
                 Text("\(Int(model.speedKmh)) km/h")
@@ -121,12 +159,12 @@ private struct SpeedCard: View {
                     .contentTransition(.numericText())
                     .animation(.calm, value: model.speedKmh)
             }
-            Slider(value: sliderPosition, in: 0...1)
+            Slider(value: sliderPosition, in: 0...SpeedScale.position(of: model.speedLimitKmh))
                 .disabled(model.isMoving)
                 .accessibilityLabel("Speed")
                 .accessibilityValue("\(Int(model.speedKmh)) km/h")
             HStack(spacing: 6) {
-                ForEach(presets, id: \.kmh) { preset in
+                ForEach(presets.filter { $0.kmh <= model.speedLimitKmh }, id: \.kmh) { preset in
                     Button {
                         model.play(.pick)
                         withAnimation(.calm) { model.speedKmh = preset.kmh }
@@ -144,7 +182,7 @@ private struct SpeedCard: View {
         .card()
     }
 
-    /// The slider position (0...1) of the current speed, on the non-linear scale.
+    /// The slider position of the current speed, on the non-linear scale.
     private var sliderPosition: Binding<Double> {
         Binding(
             get: { SpeedScale.position(of: model.speedKmh) },

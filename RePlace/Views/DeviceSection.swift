@@ -54,9 +54,9 @@ struct DeviceSection: View {
     /// is deliberately not colored, so it does not look like a warning.
     private var deviceSymbols: some View {
         HStack(spacing: 4) {
-            Image(systemName: "iphone")
+            Image(systemName: model.selectedDevice == nil || model.isSelectedDeviceConnected ? "iphone" : "iphone.slash")
                 .foregroundStyle(.primary)
-            if let transport = selectedDevice?.transport, let symbol = transport.symbol {
+            if model.isSelectedDeviceConnected, let transport = model.selectedDevice?.transport, let symbol = transport.symbol {
                 Image(systemName: symbol)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.primary)
@@ -66,11 +66,8 @@ struct DeviceSection: View {
         }
     }
 
-    private var selectedDevice: Device? {
-        model.devices.first { $0.id == model.selectedDeviceID }
-    }
-
     private var selectedLabel: String {
-        selectedDevice?.label ?? String(localized: "No iPhone connected")
+        guard let device = model.selectedDevice else { return String(localized: "No iPhone connected") }
+        return model.isSelectedDeviceConnected ? device.label : String(localized: "\(device.name) – not connected")
     }
 }

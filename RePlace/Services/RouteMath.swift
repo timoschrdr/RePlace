@@ -6,6 +6,8 @@ nonisolated enum RouteMath {
     struct Stop: Equatable {
         var spot: Spot
         var distance: Double
+        /// Speed at this point in m/s; only set by `RoutePace`.
+        var speed = 0.0
     }
 
     /// Distance in meters between two spots.
@@ -75,6 +77,11 @@ nonisolated enum RouteMath {
     /// Removes short out-and-back spikes: a point where the path turns around sharply between
     /// two short segments (a detour to a waypoint that is not on the road, or a snapped end point).
     static func removingSpikes(from path: [Spot], maxLength: Double = 80) -> [Spot] {
+        indicesWithoutSpikes(in: path, maxLength: maxLength).map { path[$0] }
+    }
+
+    /// The indices of the points that `removingSpikes` keeps.
+    static func indicesWithoutSpikes(in path: [Spot], maxLength: Double = 80) -> [Int] {
         func isSpike(_ a: Spot, _ b: Spot, _ c: Spot) -> Bool {
             let lengthAB = distance(a, b), lengthBC = distance(b, c)
             guard lengthAB > 0, lengthBC > 0, lengthAB < maxLength, lengthBC < maxLength else { return false }
@@ -84,12 +91,12 @@ nonisolated enum RouteMath {
             let cosine = (ux * vx + uy * vy) / (lengthAB * lengthBC)
             return cosine < -0.94  // turns by more than about 160 degrees
         }
-        var result: [Spot] = []
-        for point in path {
-            while result.count >= 2, isSpike(result[result.count - 2], result[result.count - 1], point) {
+        var result: [Int] = []
+        for index in path.indices {
+            while result.count >= 2, isSpike(path[result[result.count - 2]], path[result[result.count - 1]], path[index]) {
                 result.removeLast()
             }
-            result.append(point)
+            result.append(index)
         }
         return result
     }

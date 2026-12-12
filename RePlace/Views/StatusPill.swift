@@ -13,7 +13,9 @@ struct StatusPill: View {
             Text(model.status)
                 .font(.callout)
                 .lineLimit(2)
-                .contentTransition(.opacity)
+                .monospacedDigit()
+                // While a route runs only the percentage changes: its digits roll like those of the speed.
+                .contentTransition(model.isMoving ? .numericText() : .opacity)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 11)

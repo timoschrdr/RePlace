@@ -3,7 +3,7 @@ import Testing
 @testable import RePlace
 
 struct SoundTests {
-    @Test(arguments: SoundEffect.allCases) func effectsAreQuietShortAndStartAndEndInSilence(effect: SoundEffect) throws {
+    @Test(arguments: SoundEffect.allCases) func effectsAreShortAndStartAndEndInSilence(effect: SoundEffect) throws {
         let (left, right) = effect.samples()
         #expect(left.count == right.count)
         let seconds = Double(left.count) / Double(SoundEffect.sampleRate)
@@ -25,7 +25,7 @@ struct SoundTests {
 
     @Test(arguments: SoundEffect.allCases) func everyEffectCanBeHeard(effect: SoundEffect) {
         let loudest = effect.samples().left.map(abs).max() ?? 0
-        #expect(loudest > 0.01)
+        #expect(loudest > 0.2)
     }
 
     @MainActor @Test func buttonsHaveTheirSounds() {

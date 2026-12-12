@@ -39,7 +39,8 @@ extension AppModel {
         let distance = Measurement(value: routeDistance, unit: UnitLength.meters)
             .formatted(.measurement(width: .abbreviated, usage: .road))
         let name = String(localized: "Route \(savedRoutes.count + 1) · \(distance)")
-        savedRoutes.append(SavedRoute(name: name, waypoints: waypoints, speedKmh: speedKmh))
+        savedRoutes.append(SavedRoute(name: name, waypoints: waypoints, speedKmh: speedKmh, naturalPace: naturalPace,
+                                      motorwayTempo: motorwayTempo, motorwayKmh: motorwayKmh))
         save(savedRoutes, key: Key.savedRoutes)
         play(.save)
     }
@@ -54,7 +55,13 @@ extension AppModel {
         guard !isRouteActive else { return }
         recordWaypoints()
         mode = .route
-        speedKmh = route.speedKmh
+        // Older routes do not know these settings; they were saved with one speed everywhere.
+        naturalPace = route.naturalPace ?? false
+        motorwayTempo = route.motorwayTempo ?? false
+        motorwayKmh = route.motorwayKmh ?? motorwayKmh
+        // As with an import: asking Apple Maps about so many points would be slow and pointless.
+        if route.waypoints.count > Self.maxRoutedWaypoints { followRoads = false }
+        speedKmh = min(route.speedKmh, speedLimitKmh)
         waypoints = route.waypoints
         play(.pick)
     }

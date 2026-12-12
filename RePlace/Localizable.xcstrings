@@ -6,7 +6,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein simulierter Standort ist vielleicht noch aktiv. Mit „Zurücksetzen“ beendest du ihn."
+            "value": "Ein simulierter Standort ist womöglich noch aktiv. Mit „Zurücksetzen“ beendest du die Simulation."
           }
         }
       }
@@ -48,7 +48,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Töne stummschalten"
+            "value": "Ton ausschalten"
           }
         }
       }
@@ -68,7 +68,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein iPhone verbunden. Anschließen, entsperren und neu laden."
+            "value": "Kein iPhone verbunden. Schließe es an, entsperre es und lade die Geräte neu."
           }
         }
       }
@@ -139,7 +139,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standort gesetzt: %@"
+            "value": "Standort festgelegt: %@"
           }
         }
       }
@@ -149,7 +149,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktuellen Standort zeigen"
+            "value": "Aktuellen Standort anzeigen"
           }
         }
       }
@@ -169,7 +169,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Simulation beendet. Dein iPhone nutzt wieder den echten Standort."
+            "value": "Simulation beendet. Dein iPhone verwendet wieder den echten Standort."
           }
         }
       }
@@ -189,7 +189,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soundeffekte"
+            "value": "Toneffekte"
           }
         }
       }
@@ -209,7 +209,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um den echten Standort zu sehen, erlaube RePlace. unter Systemeinstellungen → Datenschutz & Sicherheit → Ortungsdienste."
+            "value": "Um den echten Standort zu sehen, aktiviere RePlace. unter Systemeinstellungen → Datenschutz & Sicherheit → Ortungsdienste."
           }
         }
       }
@@ -219,7 +219,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Töne einschalten"
+            "value": "Ton einschalten"
           }
         }
       }
@@ -319,7 +319,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standort setzen"
+            "value": "Standort festlegen"
           }
         }
       }
@@ -369,7 +369,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setzt einen simulierten GPS-Standort auf deinem iPhone. Er gilt für das ganze Gerät, also sieht ihn jede App."
+            "value": "Legt einen simulierten GPS-Standort für dein iPhone fest. Er gilt für das gesamte Gerät und damit für alle Apps."
           }
         }
       }
@@ -379,7 +379,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone verbinden, entsperren und den Entwicklermodus einschalten."
+            "value": "Verbinde dein iPhone, entsperre es und schalte den Entwicklermodus ein."
           }
         }
       }
@@ -389,7 +389,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ort wählen: auf die Karte klicken, Adresse suchen oder Koordinaten einfügen."
+            "value": "Wähle einen Ort: Klicke auf die Karte, suche eine Adresse oder füge Koordinaten ein."
           }
         }
       }
@@ -429,7 +429,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benötigt Xcode (nutzt Apples devicectl). Nur auf eigenen Geräten und im Rahmen der Nutzungsbedingungen der verwendeten Apps einsetzen."
+            "value": "Erfordert Xcode (verwendet devicectl von Apple). Verwende die App nur mit deinen eigenen Geräten und beachte die Nutzungsbedingungen der jeweiligen Apps."
           }
         }
       }
@@ -479,7 +479,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klicke auf die Karte oder wähle einen Ort, um Wegpunkte zu setzen. Das iPhone bewegt sich der Reihe nach daran entlang und bleibt am letzten stehen."
+            "value": "Klicke auf die Karte oder wähle einen Ort, um Wegpunkte hinzuzufügen. Das iPhone folgt ihnen der Reihe nach und bleibt am letzten stehen."
           }
         }
       }
@@ -519,7 +519,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Straßen konnten nicht berechnet werden. Stattdessen gerade Linien."
+            "value": "Die Route entlang der Straßen konnte nicht berechnet werden. Stattdessen werden gerade Linien verwendet."
           }
         }
       }
@@ -529,7 +529,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Route beendet. Dein iPhone bleibt am Endpunkt stehen."
+            "value": "Route beendet. Dein iPhone bleibt am Endpunkt."
           }
         }
       }
@@ -539,7 +539,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„Standort setzen“ drücken. Für eine bewegte Route auf „Route“ wechseln, Wegpunkte setzen und „Route starten“ drücken. „Pause“ hält an, „Fortsetzen“ geht von dort aus weiter."
+            "value": "Klicke auf „Standort festlegen“. Für eine Route wechsle zu „Route“, füge Wegpunkte hinzu und klicke auf „Route starten“. „Pause“ hält die Bewegung an, „Fortsetzen“ führt sie von dort aus weiter."
           }
         }
       }
@@ -599,7 +599,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nadel"
+            "value": "Stecknadel"
           }
         }
       }
@@ -619,7 +619,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ändert das Symbol im Dock, solange RePlace. läuft. Das Symbol im Finder und im Programme-Ordner bleibt gleich."
+            "value": "Ändert das Symbol im Dock, solange RePlace. geöffnet ist. Im Finder und im Ordner „Programme“ bleibt das Symbol unverändert."
           }
         }
       }
@@ -639,7 +639,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standort gesetzt"
+            "value": "Standort festgelegt"
           }
         }
       }
@@ -689,7 +689,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausiert. Die Endzeit gilt, wenn du jetzt fortsetzt."
+            "value": "Pausiert. Die Endzeit gilt, wenn du die Route jetzt fortsetzt."
           }
         }
       }
@@ -789,7 +789,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letzten Wegpunkt rückgängig machen (⌥⌘Z)"
+            "value": "Letzten Wegpunkt widerrufen (⌥⌘Z)"
           }
         }
       }
@@ -819,7 +819,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letzten Wegpunkt rückgängig"
+            "value": "Letzten Wegpunkt widerrufen"
           }
         }
       }
@@ -870,16 +870,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Standard"
-          }
-        }
-      }
-    },
-    "Legacy": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Legacy"
           }
         }
       }
@@ -949,7 +939,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Standort wurde %@ gesetzt und ist womöglich noch aktiv. Drücke „Zurücksetzen“, um ihn zu beenden."
+            "value": "Ein Standort wurde %@ festgelegt und ist womöglich noch aktiv. Mit „Zurücksetzen“ beendest du die Simulation."
           }
         }
       }
@@ -1009,7 +999,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Datei konnte nicht gespeichert werden."
+            "value": "Die Datei konnte nicht gesichert werden."
           }
         }
       }
@@ -1069,7 +1059,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gespeicherte Routen"
+            "value": "Gesicherte Routen"
           }
         }
       }
@@ -1079,7 +1069,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Route speichern"
+            "value": "Diese Route sichern"
           }
         }
       }
@@ -1089,7 +1079,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichere eine Route mit +, um sie später wieder zu nutzen. Du kannst auch GPX-Dateien importieren oder eine auf das Fenster ziehen."
+            "value": "Sichere eine Route mit +, um sie später erneut zu verwenden. Du kannst auch GPX-Dateien importieren oder in das Fenster bewegen."
           }
         }
       }
@@ -1099,7 +1089,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktuellen Ort speichern"
+            "value": "Aktuellen Ort sichern"
           }
         }
       }
@@ -1214,22 +1204,12 @@
         }
       }
     },
-    "Ends the simulation when you quit RePlace., so your iPhone does not keep a fake location.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beendet die Simulation, wenn du RePlace. beendest, damit dein iPhone keinen falschen Standort behält."
-          }
-        }
-      }
-    },
     "Shortcuts: ⌘↩ main button, ⌘R reset, ⌥⌘Z undo last waypoint, ⌘O import GPX, ⌘E export. Drag a numbered pin on the map to move a waypoint.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurzbefehle: ⌘↩ Hauptknopf, ⌘R Zurücksetzen, ⌥⌘Z letzten Wegpunkt rückgängig, ⌘O GPX importieren, ⌘E exportieren. Zum Verschieben eines Wegpunkts die nummerierte Nadel auf der Karte ziehen."
+            "value": "Tastaturkurzbefehle: ⌘↩ Haupttaste, ⌘R Zurücksetzen, ⌥⌘Z letzten Wegpunkt widerrufen, ⌘O GPX importieren, ⌘E Route exportieren. Bewege eine nummerierte Stecknadel auf der Karte, um einen Wegpunkt zu verschieben."
           }
         }
       }
@@ -1290,6 +1270,206 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein iPhone ist wieder verbunden."
+          }
+        }
+      }
+    },
+    "Natural pace": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natürliches Tempo"
+          }
+        }
+      }
+    },
+    "Varies the speed and stops briefly now and then, for example at crossings. The speed you set is the maximum.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variiert das Tempo und hält gelegentlich kurz an, zum Beispiel an Kreuzungen. Das eingestellte Tempo ist die Obergrenze."
+          }
+        }
+      }
+    },
+    "Motorway speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobahntempo"
+          }
+        }
+      }
+    },
+    "Sets a separate speed for motorways. On all other roads the limit is 70 km/h.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legt ein eigenes Tempo für Autobahnen fest. Auf allen anderen Straßen gilt höchstens 70 km/h."
+          }
+        }
+      }
+    },
+    "Speed off motorways": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo abseits der Autobahn"
+          }
+        }
+      }
+    },
+    "Undo last waypoint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzten Wegpunkt widerrufen"
+          }
+        }
+      }
+    },
+    "Legacy Icons": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legacy-Symbole"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darstellung"
+          }
+        }
+      }
+    },
+    "Show speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschwindigkeit anzeigen"
+          }
+        }
+      }
+    },
+    "Current speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuelle Geschwindigkeit"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemein"
+          }
+        }
+      }
+    },
+    "Shows the current speed on the map during a route.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt während einer Route die aktuelle Geschwindigkeit auf der Karte."
+          }
+        }
+      }
+    },
+    "Plays sounds for buttons and when a location is set.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielt Töne für Tasten und beim Festlegen eines Standorts."
+          }
+        }
+      }
+    },
+    "Ends the simulation, so your iPhone uses its real location again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beendet die Simulation, damit dein iPhone wieder den echten Standort verwendet."
+          }
+        }
+      }
+    },
+    "%@ – not connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – nicht verbunden"
+          }
+        }
+      }
+    },
+    "Use a cable for the best connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für die beste Verbindung ein Kabel verwenden"
+          }
+        }
+      }
+    },
+    "Start Anyway": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem starten"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Your iPhone is connected over Wi-Fi. During a route the connection can stall, and the simulated position then stands still for a few seconds. Connect your iPhone to this Mac with a cable to avoid this.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein iPhone ist über WLAN verbunden. Während einer Route kann die Verbindung stocken, sodass die simulierte Position einige Sekunden stehen bleibt. Verbinde dein iPhone per Kabel mit diesem Mac, um das zu vermeiden."
+          }
+        }
+      }
+    },
+    "Connection interrupted. The route continues automatically …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung unterbrochen. Die Route wird automatisch fortgesetzt …"
           }
         }
       }

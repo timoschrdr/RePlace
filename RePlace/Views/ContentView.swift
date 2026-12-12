@@ -8,6 +8,11 @@ struct ContentView: View {
     @State private var visibleRegion: MKCoordinateRegion?
     /// Where the map looks from; needed to zoom in steps.
     @State private var camera: MapCamera?
+    /// Whether the map moves along with a running route. Ends when the user moves the map.
+    @State private var isFollowing = true
+    /// Height of the visible part of the map in degrees while following.
+    @State private var followSpan = Self.defaultFollowSpan
+    private static let defaultFollowSpan = 0.008
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: 52.5163, longitude: 13.3777),
@@ -41,6 +46,8 @@ struct ContentView: View {
         .tint(.brand)
         .environment(\.playSound) { model.play($0) }
         .task {
+            // The unit tests run inside the app; they must not ask for the location of the Mac.
+            guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
             await model.refreshDevices()
             await model.showCurrentLocation(announce: false)
             // Notice an iPhone being plugged in or removed without pressing reload.
@@ -52,14 +59,27 @@ struct ContentView: View {
                 await model.refreshDevices(announce: false)
             }
         }
+        .alert("Use a cable for the best connection", isPresented: wifiHint) {
+            Button("Start Anyway") { model.performPrimaryAction() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your iPhone is connected over Wi-Fi. During a route the connection can stall, and the simulated position then stands still for a few seconds. Connect your iPhone to this Mac with a cable to avoid this.")
+        }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first(where: { $0.pathExtension.lowercased() == "gpx" }) else { return false }
             GPXFiles.importFile(at: url, into: model)
             return true
         }
         .onChange(of: model.movingPosition) { _, new in
-            guard let new else { return }
-            withAnimation(.linear(duration: 0.9)) { position = Self.region(around: new, span: 0.008) }
+            // Nobody sees a hidden or covered window, and moving the map is most of the work.
+            guard let new, isFollowing, NSApp.occlusionState.contains(.visible) else { return }
+            withAnimation(.linear(duration: 0.9)) { position = Self.region(around: new, span: followSpan) }
+        }
+        .onChange(of: model.isMoving) { _, moving in
+            if moving { isFollowing = true }
+        }
+        .onChange(of: position.positionedByUser) { _, byUser in
+            if byUser, model.isMoving { isFollowing = false }
         }
         .onChange(of: model.spot) { _, new in
             guard let new else { return }
@@ -67,11 +87,19 @@ struct ContentView: View {
         }
         .onChange(of: model.focusRequest) {
             guard let spot = model.currentSpot else { return }
-            withAnimation(.calm) { position = Self.region(around: spot, span: 0.02) }
+            if model.isMoving {
+                isFollowing = true
+                followSpan = Self.defaultFollowSpan
+            }
+            withAnimation(.calm) { position = Self.region(around: spot, span: model.isMoving ? followSpan : 0.02) }
         }
         .onChange(of: model.isCalculatingRoute) { _, calculating in
             if !calculating { showRoute(onlyIfHidden: true) }
         }
+    }
+
+    private var wifiHint: Binding<Bool> {
+        Binding(get: { model.isWiFiHintShown }, set: { model.isWiFiHintShown = $0 })
     }
 
     // MARK: Map buttons
@@ -101,7 +129,7 @@ struct ContentView: View {
                     model.play(.pick)
                     Task { await model.showCurrentLocation(announce: true) }
                 } label: {
-                    buttonIcon("location")
+                    buttonIcon(model.isMoving && isFollowing ? "location.fill" : "location")
                 }
                 .buttonStyle(.plain)
                 .help("Show current location")
@@ -126,6 +154,7 @@ struct ContentView: View {
 
             Button {
                 model.play(.pick)
+                isFollowing = false
                 showRoute(onlyIfHidden: false)
             } label: {
                 buttonIcon("scope")
@@ -141,16 +170,19 @@ struct ContentView: View {
         .padding(.trailing, 14)
     }
 
-    /// Zooming sits in the bottom corner, above the compass.
+    /// Zooming sits in the bottom corner, above the compass, with the current speed on top of it.
     private var zoomButtons: some View {
-        VStack(spacing: 0) {
-            zoomButton("plus", "Zoom in", factor: 0.5)
-            Divider()
-                .frame(width: 20)
-            zoomButton("minus", "Zoom out", factor: 2)
+        VStack(spacing: 10) {
+            SpeedBadge(model: model)
+            VStack(spacing: 0) {
+                zoomButton("plus", "Zoom in", factor: 0.5)
+                Divider()
+                    .frame(width: 20)
+                zoomButton("minus", "Zoom out", factor: 2)
+            }
+            .padding(.vertical, 3)
+            .glassEffect(.regular, in: .capsule)
         }
-        .padding(.vertical, 3)
-        .glassEffect(.regular, in: .capsule)
         .padding(.trailing, 12)
         .padding(.bottom, 70)
     }
@@ -169,7 +201,21 @@ struct ContentView: View {
     /// Distances of the camera in meters between which the buttons zoom.
     private static let zoomRange = 150.0...40_000_000.0
 
+    /// The same in degrees while the map follows a route.
+    private static let followRange = 0.001...60.0
+
     private func zoom(by factor: Double) {
+        if model.isMoving, isFollowing, let spot = model.movingPosition {
+            let span = min(max(followSpan * factor, Self.followRange.lowerBound), Self.followRange.upperBound)
+            guard span != followSpan else {
+                model.play(.bump)
+                return
+            }
+            model.play(factor < 1 ? .zoomIn : .zoomOut)
+            followSpan = span
+            withAnimation(.calm) { position = Self.region(around: spot, span: span) }
+            return
+        }
         guard var next = camera else { return }
         let distance = min(max(next.distance * factor, Self.zoomRange.lowerBound), Self.zoomRange.upperBound)
         guard abs(distance - next.distance) > 1 else {

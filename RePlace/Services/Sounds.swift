@@ -1,6 +1,6 @@
 import AppKit
 
-/// The quiet sounds of the app. What happens on the iPhone is confirmed by breathing synth
+/// The sounds of the app. What happens on the iPhone is confirmed by breathing synth
 /// chords, low and wide, whose brightness opens and closes again in a soft room. The buttons
 /// answer with softer taps (see `InterfaceSynth`). All of them are computed instead of shipped
 /// as audio files.
@@ -13,8 +13,9 @@ nonisolated enum SoundEffect: CaseIterable {
     static let enabledKey = "soundEffects"
 
     static let sampleRate = 44_100
-    /// Loudest sample relative to full scale; deliberately low.
-    static let volume = 0.17
+    /// Loudest sample of every effect relative to full scale. The low, soft tones need more than the
+    /// system sounds of macOS (0.2 to 0.36) to be heard as equally loud.
+    static let volume = 0.42
 
     /// How a button sound is made; nil for the chords.
     var recipe: InterfaceSynth.Recipe? {
@@ -143,9 +144,17 @@ nonisolated enum SoundEffect: CaseIterable {
         return value * swell(time, 0.07) * exp(-time * note.decay * 0.65) * note.level
     }
 
+    private static func peak(_ left: [Double], _ right: [Double]) -> Double {
+        max(left.map(abs).max() ?? 0, right.map(abs).max() ?? 0, 1e-9)
+    }
+
     /// Left and right channel, samples between -1 and 1.
     func samples() -> (left: [Double], right: [Double]) {
-        if let recipe { return InterfaceSynth.render(recipe) }
+        if let recipe {
+            let (left, right) = InterfaceSynth.render(recipe)
+            let gain = Self.volume / Self.peak(left, right)
+            return (left.map { $0 * gain }, right.map { $0 * gain })
+        }
         let rate = Double(Self.sampleRate)
         let count = Int(duration * rate)
         var left = [Double](repeating: 0, count: count)
@@ -182,8 +191,8 @@ nonisolated enum SoundEffect: CaseIterable {
             right[i] = last.1
         }
 
-        // Normalize to the quiet target volume and reach exactly zero at the end, so nothing clicks.
-        let peak = max(left.map(abs).max() ?? 0, right.map(abs).max() ?? 0, 1e-9)
+        // Normalize to the target volume and reach exactly zero at the end, so nothing clicks.
+        let peak = Self.peak(left, right)
         let fade = Int(0.35 * rate)
         for i in 0..<count {
             let gain = Self.volume / peak * min(Double(count - 1 - i) / Double(fade), 1)

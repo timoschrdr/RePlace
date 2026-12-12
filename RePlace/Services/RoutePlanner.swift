@@ -5,11 +5,13 @@ struct PlannedRoute {
     var path: [Spot]
     /// Main road of each leg, e.g. `["A43"]`. Consecutive duplicates are merged.
     var roads: [String]
+    /// Motorways and turns, one entry per point of `path`, or empty if nothing is known.
+    var marks: [RoadMark] = []
 
     static func + (head: PlannedRoute, tail: PlannedRoute) -> PlannedRoute {
         var roads = head.roads
         for road in tail.roads where roads.last != road { roads.append(road) }
-        return PlannedRoute(path: head.path + tail.path, roads: roads)
+        return PlannedRoute(path: head.path + tail.path, roads: roads, marks: head.marks + tail.marks)
     }
 }
 
@@ -39,7 +41,9 @@ enum RoutePlanner {
         guard waypoints.count >= 2 else { return PlannedRoute(path: waypoints, roads: []) }
         let options = Options(driving: driving, preferMotorways: driving && preferMotorways)
         guard var planned = await plan(waypoints[...], options: options, depth: 0) else { return nil }
-        planned.path = RouteMath.removingSpikes(from: planned.path)
+        let kept = RouteMath.indicesWithoutSpikes(in: planned.path)
+        planned.path = kept.map { planned.path[$0] }
+        planned.marks = kept.map { planned.marks[$0] }
         return planned
     }
 
@@ -47,6 +51,53 @@ enum RoutePlanner {
     /// Federal and country roads (B1, N7) are deliberately not matched.
     static func isMotorway(_ name: String) -> Bool {
         name.range(of: #"^(?:AP|A|M|E|I)[\s-]?\d{1,3}\b"#, options: .regularExpression) != nil
+    }
+
+    /// Whether the road an instruction leads to is a motorway, e.g. "Take the ramp onto A43 toward
+    /// Münster". Apple Maps has no field for the kind of road, only this text. If in doubt the
+    /// answer is no, so a normal road is not driven at motorway speed.
+    /// - Parameter britishIsles: There only the M roads are motorways; A roads are not.
+    static func leadsToMotorway(_ instruction: String, britishIsles: Bool) -> Bool {
+        // Names after "toward" are destinations, not the road itself.
+        let road = instruction.replacing(/(?i)\s(?:Richtung|towards?)\s.*$/, with: "")
+        let numbers = road.matches(of: /\b(AP|[A-Z])[\s\-]?\d{1,3}\b(\s?\(M\))?/)
+        guard !numbers.isEmpty else {
+            return road.contains(/(?i)\b(?:Autobahn|Autoroute|Autostrada|Autopista|Motorway)\b/)
+        }
+        return numbers.allSatisfy { number in
+            number.2 != nil || (britishIsles ? ["M"] : ["AP", "A", "M", "E", "I"]).contains(String(number.1))
+        }
+    }
+
+    /// Great Britain and Ireland, roughly.
+    static func isInBritishIsles(_ spot: Spot) -> Bool {
+        (49.9...61).contains(spot.latitude) && (-10.8...1.8).contains(spot.longitude)
+    }
+
+    /// One step of the directions: how many points its line has and what to do at its end.
+    struct Step {
+        var pointCount: Int
+        var instruction: String
+    }
+
+    /// Finds the motorways and turns of a path. The lines of the steps follow each other along the
+    /// path and share their end points; an instruction belongs to the *end* of its step and names
+    /// the road of the next one.
+    static func marks(for path: [Spot], steps: [Step], driving: Bool) -> [RoadMark] {
+        var result = [RoadMark](repeating: [], count: path.count)
+        // Without this match it would be unclear which points a step covers.
+        guard let first = path.first, steps.reduce(1, { $0 + max($1.pointCount - 1, 0) }) == path.count else { return result }
+        let britishIsles = isInBritishIsles(first)
+        var start = 0
+        var onMotorway = false
+        for step in steps {
+            let end = start + max(step.pointCount - 1, 0)
+            if onMotorway { for index in start..<end { result[index].insert(.motorway) } }
+            onMotorway = driving && leadsToMotorway(step.instruction, britishIsles: britishIsles)
+            if end > 0, end < path.count - 1, !onMotorway { result[end].insert(.turn) }
+            start = end
+        }
+        return result
     }
 
     private struct Options {
@@ -58,7 +109,7 @@ enum RoutePlanner {
         guard let first = points.first, let last = points.last else { return nil }
         let direct: PlannedRoute
         if RouteMath.distance(first, last) < 30 {
-            direct = PlannedRoute(path: [first, last], roads: [])  // a loop: nothing to route between start and end
+            direct = PlannedRoute(path: [first, last], roads: [], marks: [[], []])  // a loop: nothing to route between start and end
         } else if let routed = await leg(from: first, to: last, options: options) {
             direct = routed
         } else {
@@ -102,9 +153,12 @@ enum RoutePlanner {
         let polyline = chosen.polyline
         var coordinates = [CLLocationCoordinate2D](repeating: CLLocationCoordinate2D(), count: polyline.pointCount)
         polyline.getCoordinates(&coordinates, range: NSRange(location: 0, length: polyline.pointCount))
+        let path = coordinates.map { Spot(latitude: $0.latitude, longitude: $0.longitude) }
+        let steps = chosen.steps.map { Step(pointCount: $0.polyline.pointCount, instruction: $0.instructions) }
         return PlannedRoute(
-            path: coordinates.map { Spot(latitude: $0.latitude, longitude: $0.longitude) },
-            roads: chosen.name.isEmpty ? [] : [chosen.name]
+            path: path,
+            roads: chosen.name.isEmpty ? [] : [chosen.name],
+            marks: marks(for: path, steps: steps, driving: options.driving)
         )
     }
 

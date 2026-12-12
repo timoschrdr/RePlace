@@ -41,8 +41,16 @@ nonisolated struct Device: Identifiable, Hashable {
     let model: String
     let connected: Bool
     var transport: Transport = .unknown
+    /// A simulator on this Mac instead of a real iPhone.
+    var isSimulator = false
 
     var label: String { "\(name) (\(model))" }
+
+    /// Connected devices first, and real iPhones before simulators, so that the first one is the
+    /// best choice.
+    static func isListedBefore(_ a: Device, _ b: Device) -> Bool {
+        (a.connected ? 0 : 1, a.isSimulator ? 1 : 0, a.name) < (b.connected ? 0 : 1, b.isSimulator ? 1 : 0, b.name)
+    }
 }
 
 /// A thin wrapper around `xcrun devicectl`, the command line tool that ships with Xcode.
@@ -98,10 +106,11 @@ enum DeviceCtl {
                 name: properties?["name"] as? String ?? "iPhone",
                 model: hardware?["marketingName"] as? String ?? "iOS",
                 connected: state != nil && state != "unavailable",
-                transport: Device.Transport(devicectlValue: connection?["transportType"] as? String)
+                transport: Device.Transport(devicectlValue: connection?["transportType"] as? String),
+                isSimulator: hardware?["reality"] as? String == "simulated"
             )
         }
-        .sorted { ($0.connected ? 0 : 1, $0.name) < ($1.connected ? 0 : 1, $1.name) }
+        .sorted(by: Device.isListedBefore)
     }
 
     /// `devicectl` sometimes fails once with a transient XPC error ("remoteService was

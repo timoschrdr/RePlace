@@ -96,7 +96,7 @@ struct AppModelTests {
         #expect(model.spot == a)
         #expect(!model.isSimulating)
         #expect(model.lastSetAt == nil)
-        #expect(model.status.contains("Invalid"))
+        #expect(model.status == String(localized: "Invalid coordinates. Format: 52.516275, 13.377704"))
     }
 
     @Test func favoritesGetTheNameOfTheChosenPlace() {
@@ -210,6 +210,129 @@ struct AppModelTests {
         #expect(second.routePath == [a, b])                     // straight lines, as roads are off
     }
 
+    @Test func theMotorwaySpeedLimitsTheOtherRoads() {
+        let model = makeModel()
+        model.followRoads = true
+        model.speedKmh = 120
+        model.motorwayTempo = true
+        #expect(model.speedKmh == 70 && model.speedLimitKmh == 70 && model.usesMotorwaySpeed)
+        model.speedKmh = 5                                      // on foot there is no motorway
+        #expect(!model.usesMotorwaySpeed && model.pace.isConstant)
+        model.followRoads = false                               // without roads there is nothing to limit
+        #expect(model.speedLimitKmh == SpeedScale.maximum)
+    }
+
+    @Test func paceSettingsAreRememberedWithSessionAndRoute() {
+        let first = makeModel()
+        first.addWaypoint(a); first.addWaypoint(b)
+        first.naturalPace = true; first.motorwayTempo = true; first.motorwayKmh = 110
+        first.saveRoute()
+        let second = AppModel(defaults: defaults)
+        #expect(second.naturalPace && second.motorwayTempo && second.motorwayKmh == 110)
+        second.naturalPace = false; second.motorwayTempo = false; second.motorwayKmh = 130
+        second.load(second.savedRoutes[0])
+        #expect(second.naturalPace && second.motorwayTempo && second.motorwayKmh == 110)
+    }
+
+    @Test func routesAndSessionsOfOlderVersionsStillLoad() throws {
+        let spots = #"[{"latitude":51,"longitude":7},{"latitude":51.1,"longitude":7.1}]"#
+        defaults.set(Data(#"[{"id":"\#(UUID().uuidString)","name":"Old","waypoints":\#(spots),"speedKmh":120}]"#.utf8), forKey: "savedRoutes")
+        defaults.set(Data(#"{"mode":"route","speedKmh":50,"followRoads":false,"preferMotorways":true,"waypoints":\#(spots)}"#.utf8), forKey: "session")
+        let model = AppModel(defaults: defaults, notifier: .silent, sounds: .silent, locator: .silent)
+        #expect(model.waypoints.count == 2 && model.speedKmh == 50 && !model.naturalPace && !model.motorwayTempo)
+        model.load(try #require(model.savedRoutes.first))
+        #expect(model.speedKmh == 120)
+    }
+
+    @Test func theSpeedIsShownOnlyDuringARoute() {
+        let model = makeModel()
+        model.movingSpeedKmh = 42
+        #expect(model.currentSpeedKmh == nil)
+        model.isMoving = true
+        #expect(model.currentSpeedKmh == 42)
+        model.isMoving = false; model.isPaused = true
+        #expect(model.currentSpeedKmh == 0)
+    }
+
+    // MARK: running a route
+
+    /// A model with a straight route of about 7 seconds that records what it would send.
+    private func routeModel(send: @escaping (Int) -> DeviceCtl.Result) -> (AppModel, () -> [Spot]) {
+        let model = makeModel()
+        var sent: [Spot] = []
+        var calls = 0
+        model.mode = .route
+        model.speedKmh = 36                                     // 10 m/s
+        model.addWaypoint(Spot(latitude: 51, longitude: 7))
+        model.addWaypoint(Spot(latitude: 51 + 65 / 111_250, longitude: 7))
+        model.selectedDeviceID = "phone"
+        model.sendPosition = { _, spot in
+            calls += 1
+            let result = send(calls)
+            if result.ok { sent.append(spot) }
+            return result
+        }
+        return (model, { sent })
+    }
+
+    @Test func aRouteSurvivesADroppedConnectionAndCatchesUp() async {
+        let (model, sent) = routeModel { call in
+            DeviceCtl.Result(ok: !(3...5).contains(call), output: "some unknown error")
+        }
+        model.startRoute()
+        await model.routeTask?.value
+        #expect(!model.isPaused && model.routeFinishedAt != nil)
+        #expect(sent().last == model.waypoints.last)
+        let gaps = zip(sent(), sent().dropFirst()).map { RouteMath.distance($0, $1) }
+        #expect((gaps.max() ?? 0) > 25)                         // the jump after three lost seconds
+        #expect(sent().count <= 6)                              // of 8 positions: skipped, not sent late
+    }
+
+    @Test func aRouteThatCannotBeginReportsTheErrorAtOnce() async {
+        let (model, sent) = routeModel { _ in DeviceCtl.Result(ok: false, output: "some unknown error") }
+        model.startRoute()
+        await model.routeTask?.value
+        #expect(sent().isEmpty && !model.isPaused && !model.isMoving)
+        #expect(model.status.contains("some unknown error"))
+    }
+
+    @Test func missingDeveloperModePausesTheRoute() async {
+        let (model, _) = routeModel { DeviceCtl.Result(ok: $0 < 3, output: "Developer Mode is disabled") }
+        model.startRoute()
+        await model.routeTask?.value
+        #expect(model.isPaused && !model.isMoving)
+    }
+
+    @Test func aRouteCanBePausedWhileReconnectingAndContinued() async throws {
+        var isConnected = true
+        let (model, sent) = routeModel { _ in DeviceCtl.Result(ok: isConnected, output: "timed out") }
+        model.startRoute()
+        try await Task.sleep(for: .seconds(1.5))
+        isConnected = false
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(model.isMoving)                                 // still trying
+        await model.pauseRoute()
+        #expect(model.isPaused && !model.isMoving)
+        isConnected = true
+        model.startRoute()
+        await model.routeTask?.value
+        #expect(!model.isPaused && sent().last == model.waypoints.last)
+    }
+
+    @Test func theEstimateIncludesTheStops() async throws {
+        let model = makeModel()
+        model.speedKmh = 50
+        model.addWaypoint(a); model.addWaypoint(b)
+        let constant = model.routeDuration
+        model.naturalPace = true
+        await model.paceTask?.value
+        #expect(model.routeDuration > constant)
+        let now = Date()
+        #expect(abs(model.estimatedArrival(startingAt: now).timeIntervalSince(now) - model.routeDuration) < 0.01)
+        model.naturalPace = false
+        #expect(model.routeDuration == constant)
+    }
+
     @Test func aLocationFromAnEarlierLaunchIsReportedHonestly() {
         defaults.set(Date(), forKey: "lastSetAt")
         let model = AppModel(defaults: defaults)
@@ -227,6 +350,56 @@ struct AppModelTests {
         #expect(model.waypoints.count == 2 && model.routePath.count == 2)
         model.mode = .route
         #expect(model.waypoints.count == 2 && model.routePath.count == 2)
+    }
+
+    @Test func aBigSavedRouteIsNotSentToAppleMaps() {
+        let model = makeModel()
+        #expect(model.importRoute((0..<100).map { Spot(latitude: 51 + Double($0) / 1000, longitude: 7) }))
+        model.saveRoute()
+        model.clearWaypoints()
+        model.followRoads = true
+        model.load(model.savedRoutes[0])
+        #expect(!model.followRoads && model.waypoints.count == 100)
+    }
+
+    // MARK: devices
+
+    private let phone = Device(id: "phone", name: "iPhone", model: "iPhone", connected: true, transport: .network)
+    private let simulator = Device(id: "sim", name: "A Simulator", model: "iPhone", connected: true, isSimulator: true)
+
+    @Test func theChosenDeviceIsKeptWhenItDisconnects() {
+        let model = makeModel()
+        model.devices = [phone, simulator]
+        model.selectedDeviceID = "phone"
+        model.coordText = "51, 7"
+        #expect(model.isPrimaryActionEnabled && model.canReset)
+        model.devices = [simulator]
+        #expect(model.selectedDeviceID == "phone" && model.selectedDevice == phone)
+        #expect(!model.isSelectedDeviceConnected && !model.isPrimaryActionEnabled && !model.canReset)
+        model.devices = [phone, simulator]
+        #expect(model.isPrimaryActionEnabled)
+        model.selectedDeviceID = "sim"
+        #expect(model.selectedDevice == simulator)
+    }
+
+    @Test func realDevicesAreListedBeforeSimulators() {
+        #expect([simulator, phone].sorted(by: Device.isListedBefore) == [phone, simulator])
+    }
+
+    @Test func theWiFiHintIsShownOnceBeforeARouteStarts() {
+        let model = makeModel()
+        model.mode = .route
+        model.addWaypoint(a); model.addWaypoint(b)
+        model.devices = [phone]
+        model.selectedDeviceID = "phone"
+        model.performPrimaryAction()
+        #expect(model.isWiFiHintShown && !model.isMoving)
+
+        let second = AppModel(defaults: defaults, notifier: .silent, sounds: .silent, locator: .silent)
+        second.devices = [phone]
+        second.selectedDeviceID = "phone"
+        #expect(second.isPrimaryActionEnabled && !second.isWiFiHintShown)
+        #expect(defaults.object(forKey: "wifiHintShown") as? Bool == true)
     }
 
     // MARK: connection loss

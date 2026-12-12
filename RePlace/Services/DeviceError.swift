@@ -27,6 +27,10 @@ nonisolated enum DeviceError {
         return kind == .connection || kind == .timeout
     }
 
+    /// True if a running route may go on by itself after this error. Over Wi-Fi the connection
+    /// drops now and then with all kinds of messages, so only a missing setting ends a route.
+    static func mayRecover(_ output: String) -> Bool { kind(for: output) != .developerMode }
+
     static func message(for output: String) -> String {
         switch kind(for: output) {
         case .developerMode:

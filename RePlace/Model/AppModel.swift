@@ -10,8 +10,16 @@ import SwiftUI
 final class AppModel {
     // MARK: Device and place
 
-    var devices: [Device] = []
-    var selectedDeviceID: String?
+    var devices: [Device] = [] {
+        didSet { rememberSelectedDevice() }
+    }
+    var selectedDeviceID: String? {
+        didSet { rememberSelectedDevice() }
+    }
+    /// The chosen device. It stays the same when it disconnects, so a paused route or a Reset never
+    /// goes to another device by itself.
+    private(set) var selectedDevice: Device?
+    var isSelectedDeviceConnected: Bool { devices.contains { $0.id == selectedDeviceID } }
     var spot: Spot? {
         didSet { if let spot { coordText = spot.text } }
     }
@@ -48,6 +56,7 @@ final class AppModel {
     }
     var followRoads = true {
         didSet {
+            limitSpeed()
             scheduleRouteRefresh()
             saveSession()
         }
@@ -61,28 +70,68 @@ final class AppModel {
     }
     var speedKmh = 5.0 {
         didSet {
+            guard speedKmh != oldValue else { return }
             saveSession()
+            schedulePaceEstimate()
             // Walking and driving use different road networks.
             if (oldValue >= Self.drivingThresholdKmh) != (speedKmh >= Self.drivingThresholdKmh) {
                 scheduleRouteRefresh()
             }
         }
     }
-    /// The path the device will follow: road geometry or straight lines between waypoints.
-    var routePath: [Spot] = [] {
-        didSet { routeDistance = RouteMath.length(of: routePath) }
+    /// Vary the speed and stop now and then, like in real traffic.
+    var naturalPace = false {
+        didSet {
+            saveSession()
+            schedulePaceEstimate()
+        }
     }
+    /// Use `motorwayKmh` on motorways and `speedKmh` on all other roads.
+    var motorwayTempo = false {
+        didSet {
+            limitSpeed()
+            saveSession()
+            schedulePaceEstimate()
+        }
+    }
+    var motorwayKmh = 130.0 {
+        didSet {
+            saveSession()
+            schedulePaceEstimate()
+        }
+    }
+    /// The path the device will follow: road geometry or straight lines between waypoints.
+    private(set) var routePath: [Spot] = [] {
+        didSet {
+            routeDistance = RouteMath.length(of: routePath)
+            routeLine = MKPolyline(coordinates: routePath.map(\.coordinate), count: routePath.count)
+        }
+    }
+    /// The path as the map draws it. Stored, so the map does not build it again for every step
+    /// while a route runs.
+    private(set) var routeLine = MKPolyline()
+    /// Motorways and turns along `routePath`, or empty if unknown.
+    private(set) var routeMarks: [RoadMark] = []
     /// Length of the current route path in meters. Stored, because adding up thousands of points
     /// on every redraw (once a second while a route runs) would be wasted work.
     private(set) var routeDistance = 0.0
     /// Main roads of the planned path, e.g. `["A43"]`. Empty for straight lines.
-    var routeRoads: [String] = []
+    private(set) var routeRoads: [String] = []
+    /// Seconds the whole route and the rest of it take if the speed varies; otherwise nil.
+    var paceDuration: Double?
+    var paceRemaining: Double?
     var isMoving = false
     /// True after Pause (or an interrupted run) while the route can be continued.
     var isPaused = false
     var progress = 0.0
     var movingPosition: Spot?
+    /// The speed at `movingPosition`. It comes from the schedule of the route.
+    var movingSpeedKmh = 0.0
+    /// What the map shows as the current speed, or nil if there is no route under way.
+    var currentSpeedKmh: Double? { isMoving ? movingSpeedKmh : isPaused ? 0 : nil }
     var isCalculatingRoute = false
+    /// Shows the hint about routes over Wi-Fi; the route has not been started yet.
+    var isWiFiHintShown = false
 
     // MARK: Current position
 
@@ -117,9 +166,11 @@ final class AppModel {
     static let drivingThresholdKmh = 20.0
     /// Seconds between two simulated positions.
     static let tick = 1.0
-    /// A hang of devicectl longer than this many ticks moves the schedule instead of making the
-    /// device jump far ahead.
-    static let maxCatchUpTicks = 3
+    /// After a gap in the connection the device jumps to where it should be by now, at most this
+    /// many ticks ahead. A longer gap (the Mac was asleep) moves the schedule instead.
+    static let maxCatchUpTicks = 330
+    /// A running route waits this long for a lost connection to come back before it is paused.
+    static let reconnectPatience = Duration.seconds(300)
     /// More waypoints than this switch "Follow roads" off after an import: routing hundreds of
     /// points through Apple Maps would be slow and pointless.
     static let maxRoutedWaypoints = 25
@@ -128,12 +179,22 @@ final class AppModel {
     let notifier: Notifier
     let sounds: SoundPlayer
     let locator: Locator
+    /// Sends one position of a route to a device. A closure, so that tests need no device.
+    var sendPosition: (_ device: String, _ spot: Spot) async -> DeviceCtl.Result = { device, spot in
+        await DeviceCtl.retrying {
+            await DeviceCtl.setLocation(device: device, latitude: spot.latitude, longitude: spot.longitude)
+        }
+    }
     /// The device the simulation was sent to, and the watch that decides about alerts for it.
     var simulatedDeviceID: String?
     var connectionWatch = ConnectionWatch()
     var notificationsRequested = false
     var routeTask: Task<Void, Never>?
     var refreshTask: Task<Void, Never>?
+    var paceTask: Task<Void, Never>?
+    /// Decides where the stops and slower stretches are. Fixed until the route changes or ends, so
+    /// the estimate shown before the start is the trip that is driven.
+    var paceSeed = UInt64.random(in: .min ... .max)
     var sleepActivity: NSObjectProtocol?
     /// Earlier states of the waypoint list, for undo.
     private var waypointHistory: [[Spot]] = []
@@ -146,6 +207,7 @@ final class AppModel {
         static let lastSet = "lastSetAt"
         static let simulatedSpot = "simulatedSpot"
         static let session = "session"
+        static let wifiHintShown = "wifiHintShown"
     }
 
     /// What is remembered from one launch to the next.
@@ -155,6 +217,10 @@ final class AppModel {
         var followRoads: Bool
         var preferMotorways: Bool
         var waypoints: [Spot]
+        // Optional: missing in sessions saved before version 1.4.5.
+        var naturalPace: Bool?
+        var motorwayTempo: Bool?
+        var motorwayKmh: Double?
     }
 
     init(defaults: UserDefaults = .standard, notifier: Notifier = .system, sounds: SoundPlayer = .system,
@@ -184,6 +250,9 @@ final class AppModel {
             followRoads = session.followRoads
             preferMotorways = session.preferMotorways
             waypoints = session.waypoints
+            naturalPace = session.naturalPace ?? false
+            motorwayTempo = session.motorwayTempo ?? false
+            motorwayKmh = session.motorwayKmh ?? motorwayKmh
         }
         lastSetAt = defaults.object(forKey: Key.lastSet) as? Date
         if let data = defaults.data(forKey: Key.simulatedSpot) {
@@ -202,7 +271,8 @@ final class AppModel {
 
     private func saveSession() {
         let session = Session(mode: mode, speedKmh: speedKmh, followRoads: followRoads,
-                              preferMotorways: preferMotorways, waypoints: waypoints)
+                              preferMotorways: preferMotorways, waypoints: waypoints,
+                              naturalPace: naturalPace, motorwayTempo: motorwayTempo, motorwayKmh: motorwayKmh)
         if let data = try? JSONEncoder().encode(session) { defaults.set(data, forKey: Key.session) }
     }
 
@@ -215,15 +285,21 @@ final class AppModel {
         if !announce && (isMoving || isBusy) { return }
         let hadDevices = !devices.isEmpty
         devices = await DeviceCtl.listDevices().filter(\.connected)
-        if selectedDeviceID == nil || !devices.contains(where: { $0.id == selectedDeviceID }) {
-            selectedDeviceID = devices.first?.id
-        }
+        if selectedDeviceID == nil { selectedDeviceID = devices.first?.id }
         observeConnection()
         let noDevice = String(localized: "No iPhone connected. Plug it in, unlock it and reload.")
         if devices.isEmpty {
             if announce || hadDevices { status = noDevice }
         } else if !hadDevices, status == noDevice {
             status = String(localized: "Choose a device and a location.")
+        }
+    }
+
+    private func rememberSelectedDevice() {
+        if let device = devices.first(where: { $0.id == selectedDeviceID }) {
+            selectedDevice = device
+        } else if selectedDevice?.id != selectedDeviceID {
+            selectedDevice = nil
         }
     }
 
@@ -299,12 +375,17 @@ final class AppModel {
     /// True if the chosen speed plans the route for a car.
     var isDriving: Bool { speedKmh >= Self.drivingThresholdKmh }
 
+    /// Lowers the speed if it is more than the slider offers with the current settings.
+    private func limitSpeed() {
+        if speedKmh > speedLimitKmh { speedKmh = speedLimitKmh }
+    }
+
     /// Estimated travel time of the whole route in seconds at the chosen speed.
-    var routeDuration: Double { seconds(for: routeDistance) }
+    var routeDuration: Double { paceDuration ?? seconds(for: routeDistance) }
 
     /// When the route will end if it runs (or continues) at `start` with the chosen speed.
     func estimatedArrival(startingAt start: Date) -> Date {
-        start.addingTimeInterval(seconds(for: max(routeDistance - travelled, 0)))
+        start.addingTimeInterval(paceRemaining ?? seconds(for: max(routeDistance - travelled, 0)))
     }
 
     private func seconds(for distance: Double) -> Double {
@@ -382,14 +463,14 @@ final class AppModel {
 
     var isPrimaryActionEnabled: Bool {
         switch primaryAction {
-        case .setLocation: !isBusy && selectedDeviceID != nil && !coordText.isEmpty
-        case .startRoute: !isBusy && selectedDeviceID != nil && waypoints.count >= 2 && !isCalculatingRoute
+        case .setLocation: !isBusy && isSelectedDeviceConnected && !coordText.isEmpty
+        case .startRoute: !isBusy && isSelectedDeviceConnected && waypoints.count >= 2 && !isCalculatingRoute
         case .pause: true
-        case .resume: !isBusy && selectedDeviceID != nil
+        case .resume: !isBusy && isSelectedDeviceConnected
         }
     }
 
-    var canReset: Bool { !isBusy && selectedDeviceID != nil }
+    var canReset: Bool { !isBusy && isSelectedDeviceConnected }
 
     func performPrimaryAction() {
         guard isPrimaryActionEnabled else { return }
@@ -397,12 +478,22 @@ final class AppModel {
         case .setLocation:
             Task { await apply() }
         case .startRoute, .resume:
+            if shouldShowWiFiHint {
+                defaults.set(true, forKey: Key.wifiHintShown)
+                isWiFiHintShown = true
+                return
+            }
             play(.open)
             startRoute()
         case .pause:
             play(.close)  // here, because Set Location and Reset also pause on their way
             Task { await pauseRoute() }
         }
+    }
+
+    /// True until the hint was shown once: over Wi-Fi single steps of a route can get stuck.
+    private var shouldShowWiFiHint: Bool {
+        selectedDevice?.transport == .network && defaults.object(forKey: Key.wifiHintShown) == nil
     }
 
     // MARK: Route: planning
@@ -415,8 +506,8 @@ final class AppModel {
         travelled = 0
         routeStartedAt = nil
         routeFinishedAt = nil
-        routePath = waypoints
-        routeRoads = []
+        paceSeed = .random(in: .min ... .max)
+        usePath(nil)
         isCalculatingRoute = false
         guard followRoads, waypoints.count >= 2 else { return }
         refreshTask = Task {
@@ -427,12 +518,21 @@ final class AppModel {
             guard !Task.isCancelled else { return }
             isCalculatingRoute = false
             if let planned {
-                routePath = planned.path
-                routeRoads = planned.roads
+                usePath(planned)
             } else {
                 status = String(localized: "Could not calculate roads. Using straight lines instead.")
             }
         }
+    }
+
+    /// Follows the planned roads, or straight lines between the waypoints if there are none.
+    func usePath(_ planned: PlannedRoute?) {
+        routePath = planned?.path ?? waypoints
+        routeRoads = planned?.roads ?? []
+        routeMarks = planned?.marks ?? []
+        paceDuration = nil
+        paceRemaining = nil
+        schedulePaceEstimate()
     }
 
     /// The route along roads, or nil if Apple Maps could not provide it.

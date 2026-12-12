@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// keep a fake location without anything to end it.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard UserDefaults.standard.bool(forKey: Self.resetOnQuitKey),
-              let model = Self.model, model.isSimulating, model.selectedDeviceID != nil else { return .terminateNow }
+              let model = Self.model, model.isSimulating, model.isSelectedDeviceConnected else { return .terminateNow }
         Task { @MainActor in
             await model.reset()
             sender.reply(toApplicationShouldTerminate: true)

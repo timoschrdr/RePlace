@@ -82,6 +82,7 @@ extension AppModel {
         travelled = 0
         progress = 0
         movingPosition = nil
+        schedulePaceEstimate()
     }
 
     /// Starts the route from the beginning, or continues it after a pause.
@@ -119,11 +120,13 @@ extension AppModel {
 
     private func runRoute(device: String, resuming: Bool) async {
         preventSleep()
+        movingSpeedKmh = 0
         defer {
             isMoving = false
             allowSleep()
         }
         refreshTask?.cancel()
+        paceTask?.cancel()
         if !resuming {
             progress = 0
             travelled = 0
@@ -134,33 +137,36 @@ extension AppModel {
 
         if !resuming, followRoads, routePath.count <= waypoints.count {
             status = String(localized: "Calculating route…")
-            if let planned = await plannedRoute() {
-                routePath = planned.path
-                routeRoads = planned.roads
-            } else {
-                routePath = waypoints
-                routeRoads = []
-            }
+            usePath(await plannedRoute())
         }
         guard !Task.isCancelled else { return }
 
         // After a pause only the rest of the path is walked, so the speed may have changed.
         let total = routeDistance
         let base = travelled
-        var stops = RouteMath.stops(
-            along: RouteMath.remainder(of: routePath, after: base),
-            every: max(speedKmh / 3.6 * Self.tick, 0.5)
-        )
+        let varies = !pace.isConstant
+        var stops: [RouteMath.Stop]
+        if varies {
+            stops = await paceStops(from: base)
+            if !resuming { paceDuration = Double(stops.count - 1) * Self.tick }
+        } else {
+            stops = RouteMath.stops(
+                along: RouteMath.remainder(of: routePath, after: base),
+                every: max(speedKmh / 3.6 * Self.tick, 0.5)
+            )
+        }
         if resuming, !stops.isEmpty { stops.removeFirst() }  // the device is already there
 
         // The pace follows the clock, not the number of steps sent. A new position is due every
         // `tick` seconds. If sending one takes longer (devicectl is sometimes slow), the next
         // one skips ahead to where the device should be by now, so the average speed and the
-        // estimated end time stay correct. The last point is never skipped.
+        // estimated end time stay correct, also after the connection was gone for a while. The last
+        // point is never skipped.
         let clock = ContinuousClock()
         var started = clock.now
         let offset = resuming ? 1 : 0  // after a pause the first stop is one tick away
         var index = 0
+        var interruptedAt: ContinuousClock.Instant?
 
         while index < stops.count {
             if Task.isCancelled {
@@ -176,9 +182,23 @@ extension AppModel {
             index = min(max(index, due), stops.count - 1)
             let stop = stops[index]
 
-            let result = await DeviceCtl.retrying {
-                await DeviceCtl.setLocation(device: device, latitude: stop.spot.latitude, longitude: stop.spot.longitude)
+            // While the device stands still it keeps its position, so there is nothing to send.
+            let result = stop.spot == movingPosition
+                ? DeviceCtl.Result(ok: true, output: "")
+                : await sendPosition(device, stop.spot)
+            if !result.ok, !Task.isCancelled, movingPosition != nil, DeviceError.mayRecover(result.output) {
+                // The connection dropped. Keep trying; the clock goes on, so the device then
+                // jumps to where it should be.
+                let since = interruptedAt ?? clock.now
+                interruptedAt = since
+                if since.duration(to: clock.now) < Self.reconnectPatience {
+                    movingSpeedKmh = 0
+                    status = String(localized: "Connection interrupted. The route continues automatically …")
+                    try? await clock.sleep(for: .seconds(Self.tick))
+                    continue
+                }
             }
+            interruptedAt = nil
             guard result.ok else {
                 // A step that fails because the user pressed Pause is not an error. Other
                 // failures also leave the route paused so it can be continued.
@@ -195,9 +215,11 @@ extension AppModel {
             isSimulating = true
             if simulatedDeviceID != device { noteSimulating(on: device) }
             movingPosition = stop.spot
+            movingSpeedKmh = varies ? stop.speed * 3.6 : speedKmh
             simulatedSpot = stop.spot
             travelled = base + stop.distance
             progress = total > 0 ? min(travelled / total, 1) : 1
+            if varies { paceRemaining = Double(stops.count - 1 - index) * Self.tick }
             let percent = "\(Int(progress * 100)) %"
             status = String(localized: "Moving along the route: \(percent)")
 
@@ -210,6 +232,8 @@ extension AppModel {
         travelled = 0
         progress = 1  // avoid a floating-point leftover such as 0.99999999
         isPaused = false
+        paceRemaining = paceDuration
+        paceSeed = .random(in: .min ... .max)  // the next trip has other stops
         routeFinishedAt = .now
         markLocationSet()
         status = String(localized: "Route finished. Your iPhone stays at the end point.")
