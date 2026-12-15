@@ -19,7 +19,7 @@ enum GPXFiles {
 
     static func importFile(at url: URL, into model: AppModel) {
         guard let data = try? Data(contentsOf: url) else {
-            model.status = String(localized: "The file could not be read.")
+            model.report(String(localized: "The file could not be read."), .error)
             return
         }
         model.importRoute(GPX.points(in: data))
@@ -35,9 +35,9 @@ enum GPXFiles {
                                waypoints: model.waypoints, path: model.routePath)
         do {
             try xml.write(to: url, atomically: true, encoding: .utf8)
-            model.status = String(localized: "Route exported.")
+            model.report(String(localized: "Route exported."), .success)
         } catch {
-            model.status = String(localized: "The file could not be saved.")
+            model.report(String(localized: "The file could not be saved."), .error)
         }
     }
 }

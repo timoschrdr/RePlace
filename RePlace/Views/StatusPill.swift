@@ -6,10 +6,20 @@ struct StatusPill: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Circle()
-                .fill(color)
-                .frame(width: 9, height: 9)
-                .animation(.calm, value: color)
+            Group {
+                if let symbol = model.statusStyle.symbol {
+                    Image(systemName: symbol)
+                        .font(.callout.weight(.semibold))
+                        .contentTransition(.symbolEffect(.replace))
+                } else {
+                    Circle()
+                        .frame(width: 9, height: 9)
+                }
+            }
+            .foregroundStyle(color)
+            .frame(width: 16)
+            .accessibilityHidden(true)  // the text says the same
+            .animation(.calm, value: model.statusStyle)
             Text(model.statusText)
                 .font(.callout)
                 .lineLimit(2)
@@ -25,9 +35,8 @@ struct StatusPill: View {
         .animation(.calm, value: model.statusText)
     }
 
-    private var color: Color {
-        if model.isPaused { return .orange }
-        if model.isReady, !model.isSimulating { return .green }
-        return model.isSimulating ? Color.brand : Color.secondary.opacity(0.5)
+    /// Every symbol in the gradient of the app; the symbol itself tells the kinds apart. Only the neutral dot stays grey.
+    private var color: AnyShapeStyle {
+        model.statusStyle == .info ? AnyShapeStyle(Color.secondary.opacity(0.5)) : AnyShapeStyle(LinearGradient.brand)
     }
 }

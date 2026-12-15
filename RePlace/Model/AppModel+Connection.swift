@@ -27,12 +27,12 @@ extension AppModel {
         switch event {
         case .lost(let notify, let unstable):
             let message = String(localized: "Lost the connection to your iPhone. The simulation may still be active on it.")
-            status = unstable
+            report(unstable
                 ? String(localized: "The connection keeps dropping. Further alerts are paused for 10 minutes.")
-                : message
+                : message, .error)
             if notify { notifier.send("RePlace.", message) }
         case .restored:
-            status = String(localized: "Your iPhone is connected again.")
+            report(String(localized: "Your iPhone is connected again."), .success)
         case nil:
             break
         }

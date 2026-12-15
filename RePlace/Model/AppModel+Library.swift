@@ -75,7 +75,7 @@ extension AppModel {
     func importRoute(_ spots: [Spot]) -> Bool {
         guard !isRouteActive else { return false }
         guard spots.count >= 2 else {
-            status = String(localized: "That file has no route with at least two points.")
+            report(String(localized: "That file has no route with at least two points."), .error)
             play(.bump)
             return false
         }
@@ -83,7 +83,7 @@ extension AppModel {
         mode = .route
         if spots.count > Self.maxRoutedWaypoints { followRoads = false }
         waypoints = spots
-        status = String(localized: "Imported a route with \(spots.count) points.")
+        report(String(localized: "Imported a route with \(spots.count) points."), .success)
         play(.save)
         return true
     }

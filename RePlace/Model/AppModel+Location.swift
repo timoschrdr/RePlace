@@ -16,11 +16,11 @@ extension AppModel {
             case .denied:
                 realSpot = nil
                 if announce {
-                    status = String(localized: "To see the real position, allow RePlace. under System Settings → Privacy & Security → Location Services.")
+                    report(String(localized: "To see the real position, allow RePlace. under System Settings → Privacy & Security → Location Services."), .warning)
                 }
             case .unavailable:
                 if announce, realSpot == nil {
-                    status = String(localized: "The position of this Mac is not available right now.")
+                    report(String(localized: "The position of this Mac is not available right now."), .warning)
                 }
             }
         }

@@ -447,7 +447,20 @@ struct AppModelTests {
         #expect(model.statusText == String(localized: "Add at least two waypoints."))
     }
 
-    @Test func theChosenDeviceIsKeptWhenItDisconnects() {
+    @Test func errorsAndSuccessLookDifferent() {
+        let model = makeModel()
+        #expect(model.statusStyle == .info)
+        model.devices = [phone]
+        model.selectedDeviceID = "phone"
+        model.mapTapped(a)
+        #expect(model.statusStyle == .ready)
+        model.report("Failed", .error)
+        #expect(model.statusStyle == .error && StatusKind.error.symbol != StatusKind.success.symbol)
+        model.status = "Plain message"                         // without a kind it is neutral
+        #expect(model.statusStyle == .info)
+    }
+
+        @Test func theChosenDeviceIsKeptWhenItDisconnects() {
         let model = makeModel()
         model.devices = [phone, simulator]
         model.selectedDeviceID = "phone"

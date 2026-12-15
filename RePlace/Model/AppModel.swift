@@ -43,7 +43,22 @@ final class AppModel {
     var favorites: [Favorite] = []
     var savedRoutes: [SavedRoute] = []
     /// The last message about something that happened; empty if there is nothing to report.
-    var status = ""
+    /// Set it with `report(_:_:)` so it gets the right symbol.
+    var status = "" {
+        didSet { statusKind = .info }
+    }
+    private(set) var statusKind = StatusKind.info
+    /// What the symbol beside the status shows.
+    var statusStyle: StatusKind {
+        if !status.isEmpty { return statusKind }
+        return isReady ? .ready : .info
+    }
+
+    /// Shows a message together with what kind of message it is.
+    func report(_ message: String, _ kind: StatusKind) {
+        status = message
+        statusKind = kind
+    }
     /// What the map shows: the last message, or what to do next.
     var statusText: String { status.isEmpty ? hint : status }
     var isBusy = false
@@ -290,10 +305,10 @@ final class AppModel {
         if let lastSetAt {
             // The simulated location stays on the iPhone after the app quits, so be honest about it.
             isSimulating = true
-            status = String(localized: "A location was set \(lastSetAt.stamp) and may still be active. Press Reset to end it.")
+            report(String(localized: "A location was set \(lastSetAt.stamp) and may still be active. Press Reset to end it."), .warning)
         } else if simulatedSpot != nil {  // quit in the middle of a route
             isSimulating = true
-            status = String(localized: "A simulated location may still be active. Press Reset to end it.")
+            report(String(localized: "A simulated location may still be active. Press Reset to end it."), .warning)
         }
         if !waypoints.isEmpty { scheduleRouteRefresh() }
     }
@@ -319,7 +334,7 @@ final class AppModel {
         observeConnection()
         let noDevice = String(localized: "No iPhone connected. Plug it in, unlock it and reload.")
         if devices.isEmpty {
-            if announce || hadDevices { status = noDevice }
+            if announce || hadDevices { report(noDevice, .warning) }
         } else if !hadDevices, status == noDevice {
             status = ""
         }
@@ -360,7 +375,7 @@ final class AppModel {
 
     func applyCoordText() {
         guard let parsed = Spot(parsing: coordText) else {
-            status = String(localized: "Invalid coordinates. Format: 52.516275, 13.377704")
+            report(String(localized: "Invalid coordinates. Format: 52.516275, 13.377704"), .error)
             return
         }
         spotName = nil
@@ -376,9 +391,9 @@ final class AppModel {
         do {
             let response = try await MKLocalSearch(request: request).start()
             searchResults = Array(response.mapItems.prefix(6))
-            if searchResults.isEmpty { status = String(localized: "Nothing found for “\(text)”.") }
+            if searchResults.isEmpty { report(String(localized: "Nothing found for “\(text)”."), .warning) }
         } catch {
-            status = String(localized: "Search failed: \(error.localizedDescription)")
+            report(String(localized: "Search failed: \(error.localizedDescription)"), .error)
         }
     }
 
@@ -416,7 +431,7 @@ final class AppModel {
             let response = try await MKLocalSearch(request: MKLocalSearch.Request(completion: suggestion)).start()
             if let item = response.mapItems.first { choose(item) }
         } catch {
-            status = String(localized: "Search failed: \(error.localizedDescription)")
+            report(String(localized: "Search failed: \(error.localizedDescription)"), .error)
         }
     }
 
@@ -576,7 +591,7 @@ final class AppModel {
             if let planned {
                 usePath(planned)
             } else {
-                status = String(localized: "Could not calculate roads. Using straight lines instead.")
+                report(String(localized: "Could not calculate roads. Using straight lines instead."), .warning)
             }
         }
     }

@@ -18,7 +18,7 @@ extension AppModel {
         guard let device = selectedDeviceID else { return }
         // Read the text field first: if it is not a valid coordinate, nothing is sent.
         guard let spot = Spot(parsing: coordText) else {
-            status = String(localized: "Invalid coordinates. Format: 52.516275, 13.377704")
+            report(String(localized: "Invalid coordinates. Format: 52.516275, 13.377704"), .error)
             play(.bump)
             return
         }
@@ -41,10 +41,10 @@ extension AppModel {
             routeStartedAt = nil
             routeFinishedAt = nil
             markLocationSet()
-            status = String(localized: "Location set: \(spot.text)")
+            report(String(localized: "Location set: \(spot.text)"), .success)
             play(.locationSet)
         } else {
-            status = DeviceError.message(for: result.output)
+            report(DeviceError.message(for: result.output), .error)
             play(.bump)
         }
     }
@@ -64,12 +64,12 @@ extension AppModel {
             routeFinishedAt = nil
             clearLocationSet()
             simulatedSpot = nil
-            status = String(localized: "Simulation stopped. Your iPhone uses its real location again.")
+            report(String(localized: "Simulation stopped. Your iPhone uses its real location again."), .success)
             play(.reset)
             // Only for the map: the iPhone was told to stop simulating and gets no position.
             Task { await showCurrentLocation(announce: true) }
         } else {
-            status = DeviceError.message(for: result.output)
+            report(DeviceError.message(for: result.output), .error)
             play(.bump)
         }
     }
@@ -160,7 +160,7 @@ extension AppModel {
         }
 
         if !resuming, followRoads, routePath.count <= waypoints.count {
-            status = String(localized: "Calculating route…")
+            report(String(localized: "Calculating route…"), .info)
             usePath(await plannedRoute())
         }
         guard !Task.isCancelled else { return }
@@ -200,7 +200,7 @@ extension AppModel {
         while index < stops.count {
             if Task.isCancelled {
                 isPaused = movingPosition != nil
-                status = String(localized: "Route paused. Your iPhone stays at the last position.")
+                report(String(localized: "Route paused. Your iPhone stays at the last position."), .paused)
                 return
             }
             var due = Int(started.duration(to: clock.now) / .seconds(Self.tick)) - offset
@@ -235,7 +235,7 @@ extension AppModel {
                 interruptedAt = since
                 if since.duration(to: clock.now) < Self.reconnectPatience {
                     movingSpeedKmh = 0
-                    status = String(localized: "Connection interrupted. The route continues automatically …")
+                    report(String(localized: "Connection interrupted. The route continues automatically …"), .warning)
                     try? await clock.sleep(for: .seconds(Self.tick))
                     continue
                 }
@@ -245,9 +245,11 @@ extension AppModel {
                 // A step that fails because the user pressed Pause is not an error. Other
                 // failures also leave the route paused so it can be continued.
                 isPaused = movingPosition != nil
-                status = Task.isCancelled
-                    ? String(localized: "Route paused. Your iPhone stays at the last position.")
-                    : DeviceError.message(for: result.output)
+                if Task.isCancelled {
+                    report(String(localized: "Route paused. Your iPhone stays at the last position."), .paused)
+                } else {
+                    report(DeviceError.message(for: result.output), .error)
+                }
                 if !Task.isCancelled {
                     play(.bump)
                     if DeviceError.isConnectionLoss(result.output) { connectionInterrupted() }
@@ -264,7 +266,7 @@ extension AppModel {
             progress = total > 0 ? min(travelled / total, 1) : 1
             if varies { paceRemaining = Double(stops.count - 1 - index) * Self.tick }
             let percent = "\(Int(progress * 100)) %"
-            status = String(localized: "Moving along the route: \(percent)")
+            report(String(localized: "Moving along the route: \(percent)"), .running)
 
             index += 1
             if index < stops.count {
@@ -279,7 +281,7 @@ extension AppModel {
         paceSeed = .random(in: .min ... .max)  // the next trip has other stops
         routeFinishedAt = .now
         markLocationSet()
-        status = String(localized: "Route finished. Your iPhone stays at the end point.")
+        report(String(localized: "Route finished. Your iPhone stays at the end point."), .success)
         play(.arrived)
     }
 }
