@@ -33,6 +33,8 @@ extension LinearGradient {
 
 /// Sizes that several views have to agree on.
 enum Layout {
+    /// Height of the status pill and the speed next to it, so both sit on one line.
+    static let mapPillHeight: CGFloat = 40
     static let sidebarWidth: CGFloat = 340
     /// Sidebar width plus its outer margin: the part of the window the map should not use.
     static let mapInset: CGFloat = sidebarWidth + 24

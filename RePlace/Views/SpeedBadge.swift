@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The current simulated speed, shown above the zoom buttons while a route is under way.
+/// The current simulated speed, shown next to the status pill while a route is under way, in
+/// the same glass capsule and on the same line.
 /// A view of its own, so a new speed does not redraw the rest of the window.
 struct SpeedBadge: View {
     /// The setting that shows it. Off unless the user turned it on.
@@ -13,18 +14,19 @@ struct SpeedBadge: View {
         ZStack {
             if isEnabled, model.mode == .route, let speed = model.currentSpeedKmh {
                 let kmh = Int(speed.rounded())
-                VStack(spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(verbatim: "\(kmh)")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .animation(.calm, value: kmh)
                     Text(verbatim: "km/h")
-                        .font(.system(size: 9, weight: .medium))
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
-                .frame(width: 38, height: 44)
-                .glassEffect(.regular, in: .rect(cornerRadius: 14, style: .continuous))
+                .padding(.horizontal, 16)
+                .frame(height: Layout.mapPillHeight)
+                .glassEffect(.regular, in: .capsule)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Current speed")
                 .accessibilityValue("\(kmh) km/h")

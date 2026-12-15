@@ -31,6 +31,7 @@ struct ContentView: View {
                     Color.clear.frame(width: Layout.mapInset)
                 }
                 .ignoresSafeArea(.container, edges: [.top, .trailing, .bottom])
+                .overlay(alignment: .top) { titleFade }
 
             SidebarView(model: model)
                 .frame(width: Layout.sidebarWidth)
@@ -40,7 +41,7 @@ struct ContentView: View {
         }
         .overlay(alignment: .topTrailing) { mapButtons }
         .overlay(alignment: .bottomTrailing) { zoomButtons }
-        .overlay(alignment: .bottom) { StatusPill(model: model) }
+        .overlay(alignment: .bottom) { bottomRow }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .navigationTitle("RePlace.")
         .tint(.brand)
@@ -96,6 +97,29 @@ struct ContentView: View {
         .onChange(of: model.isCalculatingRoute) { _, calculating in
             if !calculating { showRoute(onlyIfHidden: true) }
         }
+    }
+
+    /// The status and, during a route, the speed: two glass capsules of the same height on one line.
+    private var bottomRow: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                StatusPill(model: model)
+                SpeedBadge(model: model)
+            }
+        }
+        .padding(.bottom, 20)
+        .padding(.leading, Layout.mapInset)
+    }
+
+    /// A soft band behind the title and the window buttons, so map labels do not run under them.
+    private var titleFade: some View {
+        LinearGradient(
+            colors: [Color(nsColor: .windowBackgroundColor).opacity(0.7), Color(nsColor: .windowBackgroundColor).opacity(0)],
+            startPoint: .top, endPoint: .bottom
+        )
+        .frame(height: 64)
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
     }
 
     private var wifiHint: Binding<Bool> {
@@ -170,19 +194,16 @@ struct ContentView: View {
         .padding(.trailing, 14)
     }
 
-    /// Zooming sits in the bottom corner, above the compass, with the current speed on top of it.
+    /// Zooming sits in the bottom corner, above the compass.
     private var zoomButtons: some View {
-        VStack(spacing: 10) {
-            SpeedBadge(model: model)
-            VStack(spacing: 0) {
-                zoomButton("plus", "Zoom in", factor: 0.5)
-                Divider()
-                    .frame(width: 20)
-                zoomButton("minus", "Zoom out", factor: 2)
-            }
-            .padding(.vertical, 3)
-            .glassEffect(.regular, in: .capsule)
+        VStack(spacing: 0) {
+            zoomButton("plus", "Zoom in", factor: 0.5)
+            Divider()
+                .frame(width: 20)
+            zoomButton("minus", "Zoom out", factor: 2)
         }
+        .padding(.vertical, 3)
+        .glassEffect(.regular, in: .capsule)
         .padding(.trailing, 12)
         .padding(.bottom, 70)
     }

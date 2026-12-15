@@ -21,6 +21,14 @@ struct FavoritesSection: View {
             .accessibilityLabel("Save current location")
         } content: {
             VStack(spacing: 4) {
+                if model.favorites.isEmpty {
+                    Text("Save the current location with +.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 4)
+                        .transition(.opacity)
+                }
                 ForEach(model.favorites) { favorite in
                     Group {
                         if editingID == favorite.id {

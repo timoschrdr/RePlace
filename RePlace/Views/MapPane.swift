@@ -15,7 +15,8 @@ struct MapPane: View {
     var body: some View {
         MapReader { proxy in
             Map(position: $position) {
-                if model.mode == .point, let spot = model.spot {
+                // Once the iPhone is there, the dot alone marks the place; a pin on top would hide it.
+                if model.mode == .point, let spot = model.spot, !(model.isSimulating && model.currentSpot == spot) {
                     Marker("Target", systemImage: "mappin", coordinate: spot.coordinate)
                         .tint(Color.brand)
                 }

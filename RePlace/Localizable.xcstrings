@@ -234,6 +234,16 @@
         }
       }
     },
+    "Save the current location with +.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichere den aktuellen Ort mit +."
+          }
+        }
+      }
+    },
     "Search failed: %@": {
       "localizations": {
         "de": {
