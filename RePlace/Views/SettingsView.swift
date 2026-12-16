@@ -31,10 +31,7 @@ struct SettingsView: View {
                         legacyCard(option)
                     }
                 }
-                Text("Changes the icon in the Dock while RePlace. is running. The icon in Finder and in the Applications folder stays the same.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Hint("Changes the icon in the Dock while RePlace. is running. The icon in Finder and in the Applications folder stays the same.")
             }
 
             VStack(alignment: .leading, spacing: 10) {
@@ -178,10 +175,7 @@ private struct SettingRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                Text(explanation)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Hint(explanation)
             }
             Spacer(minLength: 12)
             Toggle(title, isOn: Binding {

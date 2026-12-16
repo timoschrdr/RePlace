@@ -234,6 +234,36 @@
         }
       }
     },
+    "Reverse route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route umkehren"
+          }
+        }
+      }
+    },
+    "Reverse Route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route umkehren"
+          }
+        }
+      }
+    },
+    "Reverse route (⌥⌘R)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route umkehren (⌥⌘R)"
+          }
+        }
+      }
+    },
     "Save the current location with +.": {
       "localizations": {
         "de": {
@@ -264,12 +294,32 @@
         }
       }
     },
+    "Sets a separate speed for motorways, with its own slider under Speed. On all other roads the limit is 70 km/h.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legt ein eigenes Tempo für Autobahnen fest, mit einem eigenen Regler unter „Tempo“. Auf allen anderen Straßen gilt höchstens 70 km/h."
+          }
+        }
+      }
+    },
     "Shifts the position by a few meters during a route, like a real GPS receiver. The end point stays exact.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Verschiebt die Position während einer Route um wenige Meter, wie bei einem echten GPS-Empfänger. Der Zielpunkt bleibt genau."
+          }
+        }
+      }
+    },
+    "Shortcuts: ⌘↩ main button, ⌘R reset, ⌥⌘Z undo last waypoint, ⌥⌘R reverse route, ⌘O import GPX, ⌘E export. Drag a numbered pin on the map to move a waypoint.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastaturkurzbefehle: ⌘↩ Haupttaste, ⌘R Zurücksetzen, ⌥⌘Z letzten Wegpunkt widerrufen, ⌥⌘R Route umkehren, ⌘O GPX importieren, ⌘E Route exportieren. Bewege eine nummerierte Stecknadel auf der Karte, um einen Wegpunkt zu verschieben."
           }
         }
       }
@@ -1324,16 +1374,6 @@
         }
       }
     },
-    "Shortcuts: ⌘↩ main button, ⌘R reset, ⌥⌘Z undo last waypoint, ⌘O import GPX, ⌘E export. Drag a numbered pin on the map to move a waypoint.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tastaturkurzbefehle: ⌘↩ Haupttaste, ⌘R Zurücksetzen, ⌥⌘Z letzten Wegpunkt widerrufen, ⌘O GPX importieren, ⌘E Route exportieren. Bewege eine nummerierte Stecknadel auf der Karte, um einen Wegpunkt zu verschieben."
-          }
-        }
-      }
-    },
     "Map style": {
       "localizations": {
         "de": {
@@ -1420,16 +1460,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autobahntempo"
-          }
-        }
-      }
-    },
-    "Sets a separate speed for motorways. On all other roads the limit is 70 km/h.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Legt ein eigenes Tempo für Autobahnen fest. Auf allen anderen Straßen gilt höchstens 70 km/h."
           }
         }
       }

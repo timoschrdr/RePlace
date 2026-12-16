@@ -23,8 +23,7 @@ struct AboutView: View {
             Link(destination: Self.releasesURL) {
                 Label("Check for Updates", systemImage: "arrow.up.right.square")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .buttonStyle(.secondaryCapsule)
             .help("Opens the releases page on GitHub")
             .padding(.top, 10)
         }

@@ -19,6 +19,7 @@ struct SavedRoutesSection: View {
                 .buttonStyle(.circle)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                .help("GPX import and export")
                 .accessibilityLabel("GPX import and export")
                 Button {
                     withAnimation(.calm) { model.saveRoute() }
@@ -32,10 +33,7 @@ struct SavedRoutesSection: View {
             }
         } content: {
             if model.savedRoutes.isEmpty {
-                Text("Save a route with + to use it again later. You can also import GPX files, or drop one on the window.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Hint("Save a route with + to use it again later. You can also import GPX files, or drop one on the window.")
                     .card()
             } else {
                 VStack(spacing: 4) {

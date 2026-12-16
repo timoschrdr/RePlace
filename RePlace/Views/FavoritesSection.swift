@@ -22,11 +22,8 @@ struct FavoritesSection: View {
         } content: {
             VStack(spacing: 4) {
                 if model.favorites.isEmpty {
-                    Text("Save the current location with +.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 4)
+                    Hint("Save the current location with +.")
+                        .card()
                         .transition(.opacity)
                 }
                 ForEach(model.favorites) { favorite in
@@ -87,12 +84,9 @@ private struct FavoriteRow: View {
 
             Button(action: rename) {
                 Image(systemName: "pencil")
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.circle)
+            .padding(.trailing, 6)
             .opacity(isHovered ? 1 : 0)
             .help("Rename")
             .accessibilityHidden(true)

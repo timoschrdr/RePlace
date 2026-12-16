@@ -17,10 +17,8 @@ struct PointSection: View {
                         .onSubmit { model.applyCoordText() }
                 }
                 .pill()
-                Text("Or click on the map.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, 14)
+                Hint("Or click on the map.")
+                    .padding(.leading, 14)  // under the text of the field
             }
             if let set = model.lastSetAt {
                 ValueRow("Location set", set.stamp)

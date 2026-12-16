@@ -5,7 +5,8 @@ import Foundation
 extension AppModel {
     /// With a separate motorway speed, normal roads are driven at most this fast.
     static let maxRoadKmh = 70.0
-    static let motorwaySpeeds = [100.0, 110, 120, 130]
+    /// What the motorway slider offers, in steps of 5 km/h.
+    static let motorwayRange = 80.0...160.0
 
     /// The highest speed the slider offers.
     var speedLimitKmh: Double { followRoads && motorwayTempo && motorways != .avoid ? Self.maxRoadKmh : SpeedScale.maximum }

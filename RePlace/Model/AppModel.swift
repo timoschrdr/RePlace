@@ -60,7 +60,12 @@ final class AppModel {
         statusKind = kind
     }
     /// What the map shows: the last message, or what to do next.
-    var statusText: String { status.isEmpty ? hint : status }
+    var statusText: String { Self.withoutFinalPeriod(status.isEmpty ? hint : status) }
+
+    /// The pill reads like a label, so its last sentence ends without a period. An ellipsis stays.
+    static func withoutFinalPeriod(_ text: String) -> String {
+        text.hasSuffix(".") && !text.hasSuffix("..") ? String(text.dropLast()) : text
+    }
     var isBusy = false
     var isSimulating = false
 
@@ -123,6 +128,8 @@ final class AppModel {
     }
     var motorwayKmh = 130.0 {
         didSet {
+            let limited = min(max(motorwayKmh, Self.motorwayRange.lowerBound), Self.motorwayRange.upperBound)
+            if limited != motorwayKmh { motorwayKmh = limited }
             saveSession()
             schedulePaceEstimate()
         }
@@ -499,6 +506,18 @@ final class AppModel {
     func moveWaypoint(at index: Int, to newSpot: Spot) {
         guard !isRouteActive, waypoints.indices.contains(index) else { return }
         waypoints[index] = newSpot
+    }
+
+    var canReverseWaypoints: Bool { waypoints.count >= 2 && !isRouteActive }
+
+    /// Turns the route around, so the iPhone can take the same way back. One undo step.
+    func reverseWaypoints() {
+        guard canReverseWaypoints else { return }
+        recordWaypoints()
+        waypoints.reverse()
+        movingPosition = nil
+        progress = 0
+        play(.pick)
     }
 
     func undoWaypoints() {

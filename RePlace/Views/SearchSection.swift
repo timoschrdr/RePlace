@@ -19,10 +19,10 @@ struct SearchSection: View {
                         model.play(.remove)
                         withAnimation(.calm) { model.query = "" }
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
+                        Image(systemName: "xmark")
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.circle)
+                    .help("Clear search")
                     .accessibilityLabel("Clear search")
                 }
             }

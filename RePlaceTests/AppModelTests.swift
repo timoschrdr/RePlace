@@ -430,21 +430,50 @@ struct AppModelTests {
 
     @Test func theHintNamesTheNextStepUntilThereIsAMessage() {
         let model = makeModel()
-        #expect(!model.isReady && model.statusText == String(localized: "Choose a device and a location."))
+        #expect(!model.isReady && model.statusText == AppModel.withoutFinalPeriod(String(localized: "Choose a device and a location.")))
         model.devices = [phone]
         model.selectedDeviceID = "phone"
-        #expect(!model.isReady && model.statusText == String(localized: "Choose a location."))
+        #expect(!model.isReady && model.statusText == AppModel.withoutFinalPeriod(String(localized: "Choose a location.")))
         model.mapTapped(a)
-        #expect(model.isReady && model.statusText == String(localized: "Ready. Press “Set Location”."))
+        #expect(model.isReady && model.statusText == AppModel.withoutFinalPeriod(String(localized: "Ready. Press “Set Location”.")))
         model.mode = .route
         model.mapTapped(a)
-        #expect(!model.isReady && model.statusText == String(localized: "Add at least two waypoints."))
+        #expect(!model.isReady && model.statusText == AppModel.withoutFinalPeriod(String(localized: "Add at least two waypoints.")))
         model.mapTapped(b)
-        #expect(model.isReady && model.statusText == String(localized: "Ready. Press “Start Route”."))
+        #expect(model.isReady && model.statusText == AppModel.withoutFinalPeriod(String(localized: "Ready. Press “Start Route”.")))
         model.status = "Something happened"
         #expect(model.statusText == "Something happened")
         model.undoWaypoints()                                   // the message no longer fits
-        #expect(model.statusText == String(localized: "Add at least two waypoints."))
+        #expect(model.statusText == AppModel.withoutFinalPeriod(String(localized: "Add at least two waypoints.")))
+    }
+
+    @Test func theStatusEndsWithoutAPeriod() {
+        #expect(AppModel.withoutFinalPeriod("Choose a location.") == "Choose a location")
+        #expect(AppModel.withoutFinalPeriod("Route paused. Your iPhone stays here.") == "Route paused. Your iPhone stays here")
+        #expect(AppModel.withoutFinalPeriod("The route continues …") == "The route continues …")
+        #expect(AppModel.withoutFinalPeriod("Moving along the route: 41 %") == "Moving along the route: 41 %")
+    }
+
+    @Test func aRouteCanBeReversedAndTheReversalUndone() {
+        let model = makeModel()
+        model.mode = .route
+        model.mapTapped(a)
+        #expect(!model.canReverseWaypoints)                     // one waypoint has no direction
+        model.mapTapped(b)
+        model.reverseWaypoints()
+        #expect(model.waypoints == [b, a])
+        model.undoWaypoints()
+        #expect(model.waypoints == [a, b])
+    }
+
+    @Test func theMotorwaySpeedStaysOnItsSlider() {
+        let model = makeModel()
+        model.motorwayKmh = 200
+        #expect(model.motorwayKmh == AppModel.motorwayRange.upperBound)
+        model.motorwayKmh = 30
+        #expect(model.motorwayKmh == AppModel.motorwayRange.lowerBound)
+        model.motorwayKmh = 145
+        #expect(model.motorwayKmh == 145)
     }
 
     @Test func errorsAndSuccessLookDifferent() {

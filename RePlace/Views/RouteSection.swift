@@ -27,11 +27,11 @@ struct RouteSection: View {
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         SwitchRow("Natural pace", isOn: $model.naturalPace)
-                        caption("Varies the speed and stops briefly now and then, for example at crossings. The speed you set is the maximum.")
+                        Hint("Varies the speed and stops briefly now and then, for example at crossings. The speed you set is the maximum.")
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         SwitchRow("GPS inaccuracy", isOn: $model.gpsNoise)
-                        caption("Shifts the position by a few meters during a route, like a real GPS receiver. The end point stays exact.")
+                        Hint("Shifts the position by a few meters during a route, like a real GPS receiver. The end point stays exact.")
                     }
                 }
                 .disabled(model.isRouteActive)
@@ -67,44 +67,18 @@ struct RouteSection: View {
         .accessibilityLabel("Motorways")
     }
 
-    /// The switch for a separate motorway speed and, when it is on, the speeds to choose from.
+    /// The switch for a separate motorway speed; its slider sits in the speed card.
     private var motorwayTempo: some View {
         VStack(alignment: .leading, spacing: 6) {
             SwitchRow("Motorway speed", isOn: $model.motorwayTempo)
-            caption("Sets a separate speed for motorways. On all other roads the limit is 70 km/h.")
-            if model.motorwayTempo {
-                HStack(spacing: 6) {
-                    ForEach(AppModel.motorwaySpeeds, id: \.self) { kmh in
-                        Button {
-                            model.play(.pick)
-                            withAnimation(.calm) { model.motorwayKmh = kmh }
-                        } label: {
-                            Text(verbatim: "\(Int(kmh))")
-                        }
-                        .buttonStyle(ChipButtonStyle(isSelected: model.motorwayKmh == kmh))
-                        .help("\(Int(kmh)) km/h")
-                        .accessibilityLabel("\(Int(kmh)) km/h")
-                    }
-                }
-                .padding(.top, 4)
-            }
+            Hint("Sets a separate speed for motorways, with its own slider under Speed. On all other roads the limit is 70 km/h.")
         }
-    }
-
-    private func caption(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
     private var waypoints: some View {
         if model.waypoints.isEmpty {
-            Text("Click the map or pick a place to add waypoints. The iPhone moves along them in order and stops at the last one.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Hint("Click the map or pick a place to add waypoints. The iPhone moves along them in order and stops at the last one.")
                 .card()
         } else {
             Collapsible("Waypoints") {
@@ -125,6 +99,15 @@ struct RouteSection: View {
                     .disabled(!model.canUndoWaypoints)
                     .help("Undo last waypoint (⌥⌘Z)")
                     .accessibilityLabel("Undo last waypoint")
+                    Button {
+                        withAnimation(.calm) { model.reverseWaypoints() }
+                    } label: {
+                        Image(systemName: "arrow.left.arrow.right")
+                    }
+                    .buttonStyle(.circle)
+                    .disabled(!model.canReverseWaypoints)
+                    .help("Reverse route (⌥⌘R)")
+                    .accessibilityLabel("Reverse route")
                     Button {
                         withAnimation(.calm) { model.clearWaypoints() }
                     } label: {
@@ -179,6 +162,7 @@ private extension MotorwayPreference {
 }
 
 /// The speed slider, its value and presets for walking, cycling, driving and the motorway.
+/// With a separate motorway speed a second slider follows. Both can be changed during a pause.
 private struct SpeedCard: View {
     @Bindable var model: AppModel
 
@@ -217,8 +201,41 @@ private struct SpeedCard: View {
                     .accessibilityValue("\(Int(preset.kmh)) km/h")
                 }
             }
+            if model.usesMotorwaySpeed {
+                motorwaySlider
+                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+            }
         }
         .card()
+        .animation(.calm, value: model.usesMotorwaySpeed)
+    }
+
+    private var motorwaySlider: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Divider()
+            HStack(alignment: .firstTextBaseline) {
+                Text("Motorway")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("\(Int(model.motorwayKmh)) km/h")
+                    .font(.title3.weight(.semibold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.calm, value: model.motorwayKmh)
+            }
+            Slider(value: motorwayPosition, in: AppModel.motorwayRange)
+                .disabled(model.isMoving)
+                .accessibilityLabel("Motorway speed")
+                .accessibilityValue("\(Int(model.motorwayKmh)) km/h")
+        }
+    }
+
+    /// The motorway speed in steps of 5 km/h, without tick marks, so it looks like the slider above.
+    private var motorwayPosition: Binding<Double> {
+        Binding(
+            get: { model.motorwayKmh },
+            set: { model.motorwayKmh = ($0 / 5).rounded() * 5 }
+        )
     }
 
     /// The slider position of the current speed, on the non-linear scale.
@@ -269,9 +286,7 @@ private struct SummaryCard: View {
                 ValueRow("Position", position.text)
             }
             if model.isPaused {
-                Text("Paused. The end time is for continuing right now.")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+                Hint("Paused. The end time is for continuing right now.", color: .orange)
             }
             if model.isRouteActive || model.progress > 0 {
                 ProgressView(value: model.progress)

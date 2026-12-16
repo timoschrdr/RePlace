@@ -174,6 +174,26 @@ struct SectionTitle: View {
     }
 }
 
+/// Every explaining text in the app: under a control, in an empty list or in a setting.
+/// One size and color everywhere, so descriptions are easy to tell from labels and values.
+struct Hint: View {
+    private let text: Text
+    private let color: Color?
+
+    init(_ key: LocalizedStringKey, color: Color? = nil) {
+        self.text = Text(key)
+        self.color = color
+    }
+
+    var body: some View {
+        text
+            .font(.subheadline)
+            .foregroundStyle(color.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// A row with a label on the left and a value on the right.
 struct ValueRow: View {
     let title: LocalizedStringKey

@@ -43,6 +43,9 @@ struct RePlaceApp: App {
                     .keyboardShortcut("e", modifiers: .command)
                     .disabled(model.waypoints.count < 2)
                 Divider()
+                Button("Reverse Route") { model.reverseWaypoints() }
+                    .keyboardShortcut("r", modifiers: [.command, .option])
+                    .disabled(!model.canReverseWaypoints)
                 Button("Clear Waypoints") { model.clearWaypoints() }
                     .disabled(model.waypoints.isEmpty || model.isRouteActive)
             }
