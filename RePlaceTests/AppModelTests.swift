@@ -365,16 +365,17 @@ struct AppModelTests {
     }
 
     @Test func aRouteCanBePausedWhileReconnectingAndContinued() async throws {
-        var isConnected = true
-        let (model, sent) = routeModel { _ in DeviceCtl.Result(ok: isConnected, output: "timed out") }
+        // The connection drops right after the first step. With a fixed wait the test depended on
+        // timing: under load the route catches up and can reach its end before the drop.
+        var isDropped = true
+        let (model, sent) = routeModel { call in DeviceCtl.Result(ok: call == 1 || !isDropped, output: "timed out") }
         model.startRoute()
-        try await Task.sleep(for: .seconds(1.5))
-        isConnected = false
+        while sent().isEmpty { try await Task.sleep(for: .milliseconds(50)) }
         try await Task.sleep(for: .seconds(1.5))
         #expect(model.isMoving)                                 // still trying
         await model.pauseRoute()
         #expect(model.isPaused && !model.isMoving)
-        isConnected = true
+        isDropped = false
         model.startRoute()
         await model.routeTask?.value
         #expect(!model.isPaused && sent().last == model.waypoints.last)

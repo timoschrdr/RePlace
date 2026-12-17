@@ -384,6 +384,16 @@
         }
       }
     },
+    "The simulator is not running. Start it in the Simulator app, or choose your iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Simulator ist nicht gestartet. Starte ihn in der Simulator-App oder wähle dein iPhone aus."
+          }
+        }
+      }
+    },
     "To see the real position, allow RePlace. under System Settings → Privacy & Security → Location Services.": {
       "localizations": {
         "de": {

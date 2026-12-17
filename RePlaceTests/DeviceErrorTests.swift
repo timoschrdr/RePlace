@@ -7,6 +7,10 @@ struct DeviceErrorTests {
         // The kind and not the message, which depends on the language of the Mac.
         #expect(DeviceError.kind(for: "Developer Mode is disabled on the device") == .developerMode)
         #expect(DeviceError.kind(for: "The device is locked.") == .locked)
+        let off = "The simulator must be booted to use this capability. (com.apple.dt.CoreDeviceError error 1001 (0x3E9))"
+        #expect(DeviceError.kind(for: off) == .simulatorOff)
+        #expect(!DeviceError.mayRecover(off) && !DeviceError.isConnectionLoss(off))
+        #expect(!DeviceError.message(for: off).contains("1001"))
         #expect(DeviceError.kind(for: "A connection to a remote process could not be established. target = remoteService") == .connection)
         #expect(DeviceError.kind(for: "The operation timed out") == .timeout)
     }
